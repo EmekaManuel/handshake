@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { parseBaseline } from './baseline'
 import { CgError } from './coingecko'
 import { REFERENCE_COIN_ID, STABLE_MINTS } from './constants'
 import { FAUCET_HUSDT, FAUCET_SOL, type Faucet } from './faucet'
@@ -8,6 +9,8 @@ import { buildBaseline, scoreRisk } from './risk'
 import { isWalletAddress } from './solana'
 import type { CoinGecko } from './types'
 import { verifyMint } from './verify'
+import { walletCard } from './wallet'
+import { runWatch } from './watch'
 
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 
@@ -79,6 +82,27 @@ export function createApp(cg: CoinGecko, deps: AppDeps = {}): Hono {
       source: 'CoinGecko',
       timestamp: now.toISOString(),
     })
+  })
+
+  app.post('/api/watch', async (c) => {
+    const body = (await c.req.json().catch(() => null)) as { ref?: unknown; baseline?: unknown; agreedNgnPerToken?: unknown } | null
+    const ref = requireMint(typeof body?.ref === 'string' ? body.ref : undefined)
+    const agreed = body?.agreedNgnPerToken
+    if (typeof agreed !== 'number' || !Number.isFinite(agreed) || agreed <= 0)
+      throw new HttpError(400, 'BAD_RATE', 'agreedNgnPerToken must be a positive number')
+    const baseline = parseBaseline(body?.baseline)
+    if (!baseline || baseline.mint !== ref) throw new HttpError(400, 'BAD_BASELINE', 'baseline must be the one /api/risk returned for ref')
+
+    const now = new Date()
+    const result = await runWatch(cg, { mint: ref, baseline, agreedNgnPerToken: agreed, referenceCoinId: REFERENCE_COIN_ID, now })
+    if (!result) throw new HttpError(502, 'NO_PRICE', 'CoinGecko could not price this token right now')
+    return c.json({ ...result, source: 'CoinGecko', timestamp: now.toISOString() })
+  })
+
+  app.get('/api/wallet', async (c) => {
+    const address = c.req.query('address')
+    if (!isWalletAddress(address)) throw new HttpError(400, 'BAD_ADDRESS', 'address must be a Solana wallet address')
+    return c.json(await walletCard(cg, address))
   })
 
   app.post('/api/faucet', async (c) => {

@@ -1,0 +1,111 @@
+{
+ "data": {
+  "id": "FtWj7MLjfwSSShy84MvLuqY79864fEVJ5hrXNKEWsYbL",
+  "type": "wallet_balance",
+  "attributes": {
+   "wallet_address": "FtWj7MLjfwSSShy84MvLuqY79864fEVJ5hrXNKEWsYbL",
+   "total_value_usd": "11038.8542474114",
+   "total_holdings": 6,
+   "networks": [
+    {
+     "network": "solana",
+     "value_usd": "11038.8542474114",
+     "holdings": 6,
+     "last_updated_at": "2026-12-05T17:39:03Z"
+    }
+   ],
+   "balances": [
+    {
+     "network": "solana",
+     "address": "4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump",
+     "token_type": "spl",
+     "name": "So Did Jesus",
+     "symbol": "Jesus",
+     "decimals": 6,
+     "coingecko_coin_id": null,
+     "balance_raw": "27811571926341",
+     "balance": "27811571.926341",
+     "price_usd": "0.0003642148043",
+     "value_usd": "10129.3862264277",
+     "h24_price_change_percentage": "-62.3807349208026",
+     "total_reserve_in_usd": "28206.502"
+    },
+    {
+     "network": "solana",
+     "address": "HZaqG2tQp82rWueMWVAAvsVdHZh1GUXzbKFqBAdLpump",
+     "token_type": "spl",
+     "name": "Quantum Accelerationism",
+     "symbol": "q/acc",
+     "decimals": 6,
+     "coingecko_coin_id": null,
+     "balance_raw": "13278869002938",
+     "balance": "13278869.002938",
+     "price_usd": "0.00004888570225",
+     "value_usd": "649.146836294382",
+     "h24_price_change_percentage": "118.1331981893",
+     "total_reserve_in_usd": "8440.907"
+    },
+    {
+     "network": "solana",
+     "address": "11111111111111111111111111111111",
+     "token_type": "native",
+     "name": "Solana",
+     "symbol": "SOL",
+     "decimals": 9,
+     "coingecko_coin_id": "solana",
+     "balance_raw": "4566833853",
+     "balance": "4.566833853",
+     "price_usd": "56.9117492406",
+     "value_usd": "259.906503065419",
+     "h24_price_change_percentage": "-8.40186121458813",
+     "total_reserve_in_usd": "16037676000.0"
+    },
+    {
+     "network": "solana",
+     "address": "75U6cwx6F67YMCTGKLYdAEZk3yw63dUCzd1wrSSGWu48",
+     "token_type": "spl",
+     "name": "OFFICIAL JESUS",
+     "symbol": "JESUS",
+     "decimals": 6,
+     "coingecko_coin_id": null,
+     "balance_raw": "50000000000",
+     "balance": "50000.0",
+     "price_usd": "0.000007944824416",
+     "value_usd": "0.3972412208",
+     "h24_price_change_percentage": "-22.8216740408229",
+     "total_reserve_in_usd": "4461.976"
+    },
+    {
+     "network": "solana",
+     "address": "6e2N14Anof9q5i4C8RCpDfAGBvhEC8wr5KEurRwNpump",
+     "token_type": "spl",
+     "name": "Dream Funder Coin",
+     "symbol": "GFLSTEPAS",
+     "decimals": 6,
+     "coingecko_coin_id": null,
+     "balance_raw": "7010000000",
+     "balance": "7010.0",
+     "price_usd": "0.000001754222746",
+     "value_usd": "0.01229710144946",
+     "h24_price_change_percentage": "-11.4862278140093",
+     "total_reserve_in_usd": "1277.761"
+    },
+    {
+     "network": "solana",
+     "address": "8CtKBCnS2QBUfryzpeXhP3psSrwxoFHTFVTzgyy3pump",
+     "token_type": "spl",
+     "name": "Dream Funder 2",
+     "symbol": "DF22026",
+     "decimals": 6,
+     "coingecko_coin_id": null,
+     "balance_raw": "1250000000",
+     "balance": "1250.0",
+     "price_usd": "0.000004114641382",
+     "value_usd": "0.0051433017275",
+     "h24_price_change_percentage": "-0.0613197096534568",
+     "total_reserve_in_usd": "3206.2766"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,103 @@
+{
+ "data": {
+  "id": "solana_6QBZTrQjWFe5o57yVivdHbjizXoWRV4pw5nZ9iCSgBby",
+  "type": "pool",
+  "attributes": {
+   "base_token_price_usd": "0.0003176598530151879141171799188007574420982346089741654342247872",
+   "base_token_price_native_currency": "0.00000558268008849391",
+   "quote_token_price_usd": "56.962799209071740429055495136499424163182978432",
+   "quote_token_price_native_currency": "1.0",
+   "base_token_price_quote_token": "0.000005582680088",
+   "quote_token_price_base_token": "179125.435122287",
+   "address": "6QBZTrQjWFe5o57yVivdHbjizXoWRV4pw5nZ9iCSgBby",
+   "name": "Jesus / SOL",
+   "pool_name": "Jesus / SOL",
+   "pool_fee_percentage": null,
+   "pool_created_at": "2026-12-04T05:32:38Z",
+   "fdv_usd": "317659.853",
+   "market_cap_usd": null,
+   "price_change_percentage": {
+    "m5": "-2.063",
+    "m15": "-13.225",
+    "m30": "-15.197",
+    "h1": "6.476",
+    "h6": "-43.223",
+    "h24": "-62.381"
+   },
+   "transactions": {
+    "m5": {
+     "buys": 19,
+     "sells": 21,
+     "buyers": 15,
+     "sellers": 19,
+     "unique_traders": 33
+    },
+    "m15": {
+     "buys": 111,
+     "sells": 64,
+     "buyers": 65,
+     "sellers": 54,
+     "unique_traders": 109
+    },
+    "m30": {
+     "buys": 187,
+     "sells": 137,
+     "buyers": 112,
+     "sellers": 107,
+     "unique_traders": 186
+    },
+    "h1": {
+     "buys": 315,
+     "sells": 302,
+     "buyers": 171,
+     "sellers": 203,
+     "unique_traders": 302
+    },
+    "h6": {
+     "buys": 2613,
+     "sells": 2182,
+     "buyers": 995,
+     "sellers": 1133,
+     "unique_traders": 1619
+    },
+    "h24": {
+     "buys": 35849,
+     "sells": 27961,
+     "buyers": 8310,
+     "sellers": 8434,
+     "unique_traders": 11249
+    }
+   },
+   "volume_usd": {
+    "m5": "2004.3081388479",
+    "m15": "8496.8715632975",
+    "m30": "13948.6402300949",
+    "h1": "27349.1312220339",
+    "h6": "220201.475852312",
+    "h24": "3116915.12039329"
+   },
+   "reserve_in_usd": "44474.6412",
+   "locked_liquidity_percentage": "99.9725516340966"
+  },
+  "relationships": {
+   "base_token": {
+    "data": {
+     "id": "solana_4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump",
+     "type": "token"
+    }
+   },
+   "quote_token": {
+    "data": {
+     "id": "solana_So11111111111111111111111111111111111111112",
+     "type": "token"
+    }
+   },
+   "dex": {
+    "data": {
+     "id": "pumpswap",
+     "type": "dex"
+    }
+   }
+  }
+ }
+}

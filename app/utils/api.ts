@@ -40,6 +40,54 @@ export interface RiskResult {
   timestamp: string
 }
 
+export type AlarmType = 'PRICE_MOVE' | 'LIQUIDITY_PULLED' | 'WHALE_SELLING' | 'AUTHORITY_CHANGED'
+
+export interface Alarm {
+  type: AlarmType
+  message: string
+}
+
+export interface WatchResult {
+  snapshot: {
+    takenAt: string
+    mint: string
+    isStable: boolean
+    priceUsd: number
+    ngnPerToken: number
+    agreedNgnPerToken: number
+    priceChangePct: number
+    liquidity: { poolAddress: string; baselineUsd: number; currentUsd: number; changePct: number } | null
+    holders: { watched: number; unseen: number; worstDropPct: number } | null
+    authorities: { mint: boolean | null; freeze: boolean | null; changed: ('mint' | 'freeze')[] } | null
+  }
+  alarms: Alarm[]
+  /** Signals that couldn't be checked this time. */
+  missing: AlarmType[]
+  source: 'CoinGecko'
+  timestamp: string
+}
+
+export interface WalletCard {
+  address: string
+  isNew: boolean
+  firstSeen: string | null
+  ageDays: number | null
+  ageIsAtLeast: boolean
+  trades: number | null
+  tradesAtLeast: boolean
+  realizedPnlUsd: number | null
+  holdings: {
+    totalUsd: number
+    checkedUsd: number
+    highRiskUsd: number
+    highRiskSharePct: number | null
+    highRiskTokens: { symbol: string; mint: string; score: number }[]
+  } | null
+  missing: ('trade count' | 'wallet age' | 'holdings')[]
+  source: 'CoinGecko'
+  timestamp: string
+}
+
 export class ApiError extends Error {}
 
 export const apiGet = <T>(path: string, signal?: AbortSignal): Promise<T> => request<T>(path, { signal })

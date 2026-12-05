@@ -38,3 +38,22 @@ export function fakeCg(data: {
     },
   }
 }
+
+/** A full CoinGecko client that answers null / empty to everything a test doesn't override. */
+export function stubCg(over: Partial<CoinGecko> = {}): CoinGecko {
+  return {
+    simplePrice: async () => null,
+    tokenPriceUsd: async () => null,
+    tokenInfo: async () => null,
+    topHolders: async () => null,
+    tokenPools: async () => null,
+    pool: async () => null,
+    coinDetail: async () => null,
+    search: async () => [],
+    marketChart: async () => null,
+    walletPnl: async () => null,
+    walletTrades: async () => null,
+    walletBalances: async () => null,
+    ...over,
+  }
+}

@@ -17,6 +17,7 @@ import { saveTradeRecord } from '@/features/escrow/trade-records'
 import { useSendInstructions } from '@/features/escrow/use-send-instructions'
 import { useRefreshChain } from '@/features/escrow/use-trades'
 import { QuoteCard, RiskCard } from '@/features/trade/check-cards'
+import { TrustCard } from '@/features/trade/trust-card'
 import { useTradeChecks } from '@/features/trade/use-trade-checks'
 import { MINT_RE } from '@/utils/api'
 import { short } from '@/utils/format'
@@ -107,6 +108,7 @@ export function NewTradeScreen() {
           ref: validMint,
           agreedNgnPerToken,
           baseline,
+          origin: 'lock',
           lockSignature: signature,
           savedAt: new Date().toISOString(),
         })
@@ -196,6 +198,8 @@ export function NewTradeScreen() {
             ))}
           </View>
         </Card>
+
+        {buyer && buyer !== seller ? <TrustCard address={buyer} role="Buyer" /> : null}
 
         {seller ? (
           <Text style={{ color: colors.grey, textAlign: 'center' }}>Selling from {short(seller)}</Text>

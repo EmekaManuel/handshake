@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native'
 import { Card, ErrorBox, Loading, colors } from '@/components/ui'
 import { Quote, RiskResult } from '@/utils/api'
-import { grouped, naira, tokens } from '@/utils/format'
+import { grouped, naira, nairaTotal, tokens } from '@/utils/format'
 
 type Q<T> = { data: T | undefined; isPending: boolean; error: Error | null }
 
@@ -15,9 +15,9 @@ export function QuoteCard({ query }: { query: Q<Quote> }) {
   const r = q.sevenDay
   return (
     <Card title="Naira rate">
-      <Text style={{ fontSize: 26, fontWeight: '700' }}>{naira(q.nairaMid)}</Text>
+      <Text style={{ fontSize: 26, fontWeight: '700' }}>{nairaTotal(q.nairaMid)}</Text>
       <Text>
-        Fair band {naira(q.band.low)} – {naira(q.band.high)} (±{(q.band.pct * 100).toFixed(1)}%)
+        Fair band {nairaTotal(q.band.low)} – {nairaTotal(q.band.high)} (±{(q.band.pct * 100).toFixed(1)}%)
       </Text>
       <Text style={{ color: colors.grey }}>
         {tokens(q.amount)} tokens × ${q.priceUsd.toPrecision(4)} × {naira(q.ngnPerUsd, 2)} per $1

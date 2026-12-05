@@ -13,9 +13,11 @@ import { TEST_MINT, TEST_TOKEN_DECIMALS, TEST_TOKEN_SYMBOL } from '@/features/es
 import { Outcome, Trade, buildCancel, buildReclaim } from '@/features/escrow/escrow-client'
 import { useSendInstructions } from '@/features/escrow/use-send-instructions'
 import { useRefreshChain, useTrade } from '@/features/escrow/use-trades'
+import { TrustCard } from '@/features/trade/trust-card'
 import { AccountSwitcher } from '@/features/wallet/account-switcher'
+import { AlarmHistory, WatchdogPanel } from '@/features/watchdog/watchdog-panel'
 import { VerifyResult, apiGet } from '@/utils/api'
-import { clock, naira, short, tokens } from '@/utils/format'
+import { clock, nairaRate, nairaTotal, short, tokens } from '@/utils/format'
 import { useNow } from '@/utils/use-now'
 
 type Status = 'locked' | 'expired' | Outcome
@@ -87,7 +89,15 @@ export function TradeRoomScreen({ address, showInvite }: { address: string; show
           <Loading label="Reading the trade from devnet…" />
         )}
 
+        {details ? <WatchdogPanel locked={status === 'locked'} terms={terms.data} trade={address} /> : null}
+        <AlarmHistory trade={address} />
         {details ? <Parties trade={details} /> : null}
+        {details && (me === details.seller || me === details.buyer) ? (
+          <TrustCard
+            address={me === details.seller ? details.buyer : details.seller}
+            role={me === details.seller ? 'Buyer' : 'Seller'}
+          />
+        ) : null}
         {details ? <Terms trade={details} terms={terms} /> : null}
         {trade.data ? <Actions trade={trade.data} expired={status === 'expired'} /> : null}
         {trade.data && me === trade.data.seller ? <Invite trade={trade.data} initiallyOpen={showInvite} /> : null}
@@ -154,10 +164,10 @@ function Terms({ trade, terms }: { trade: Trade; terms: ReturnType<typeof useTra
       <Card title="Agreed terms">
         {trade.mint === TEST_MINT ? (
           <Text style={{ fontSize: 22, fontWeight: '700' }}>
-            {naira(fromBaseUnits(trade.amount, TEST_TOKEN_DECIMALS) * ngnPerToken)}
+            {nairaTotal(fromBaseUnits(trade.amount, TEST_TOKEN_DECIMALS) * ngnPerToken)}
           </Text>
         ) : null}
-        <Text>{naira(ngnPerToken, 2)} per token, from CoinGecko when the seller locked.</Text>
+        <Text>{nairaRate(ngnPerToken)} per token, the rate the seller recorded at lock.</Text>
         <Text style={{ color: colors.grey }}>Reference token (mainnet)</Text>
         <Text selectable>{terms.data.ref}</Text>
       </Card>

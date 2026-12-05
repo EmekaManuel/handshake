@@ -17,6 +17,8 @@ export interface Holder {
   /** Percent of supply, 0-100. */
   percentage: number
   amount: number
+  /** CoinGecko's label for the account, e.g. "LP" for a liquidity pool. */
+  label?: string | null
 }
 
 export interface Pool {
@@ -27,6 +29,36 @@ export interface Pool {
   createdAt: string | null
   h1Buys: number
   h1Sells: number
+}
+
+export interface WalletPnl {
+  /** Tokens the wallet has ever traded. */
+  totalTokens: number
+  /** How many of them are in `buys` / `sells` (the response is paged). */
+  countedTokens: number
+  buys: number
+  sells: number
+  realizedPnlUsd: number | null
+}
+
+export interface WalletTrades {
+  /** ISO timestamp of the oldest trade returned, null when the window has none. */
+  oldest: string | null
+  /** The window holds more trades than were returned. */
+  more: boolean
+}
+
+export interface WalletHolding {
+  mint: string
+  symbol: string
+  /** The chain's own currency (SOL), which has no token to score. */
+  native: boolean
+  valueUsd: number
+}
+
+export interface WalletBalances {
+  totalUsd: number
+  holdings: WalletHolding[]
 }
 
 export interface CoinDetail {
@@ -55,8 +87,12 @@ export interface CoinGecko {
   simplePrice(id: string, vs: string[]): Promise<Record<string, number> | null>
   tokenPriceUsd(mint: string): Promise<number | null>
   tokenInfo(mint: string): Promise<TokenInfo | null>
-  topHolders(mint: string): Promise<Holder[] | null>
+  topHolders(mint: string, count?: number): Promise<Holder[] | null>
   tokenPools(mint: string): Promise<Pool[] | null>
+  pool(address: string): Promise<Pool | null>
+  walletPnl(address: string): Promise<WalletPnl | null>
+  walletTrades(address: string, fromSec: number, toSec: number): Promise<WalletTrades | null>
+  walletBalances(address: string): Promise<WalletBalances | null>
   coinDetail(id: string): Promise<CoinDetail | null>
   search(query: string): Promise<SearchCoin[]>
   marketChart(id: string, vs: string, days: number): Promise<ChartPoint[] | null>
@@ -72,5 +108,5 @@ export interface Baseline {
   mintAuthority: boolean | null
   freezeAuthority: boolean | null
   topPool: { address: string; reserveUsd: number } | null
-  topHolders: { address: string; amount: number }[]
+  topHolders: { address: string; amount: number; label?: string | null }[]
 }

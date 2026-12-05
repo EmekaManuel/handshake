@@ -4,6 +4,7 @@ import { NetworkProvider } from '@/features/network/network-provider'
 import { MobileWalletProvider } from '@wallet-ui/react-native-web3js'
 import { useNetwork } from '@/features/network/use-network'
 import { AppConfig } from '@/constants/app-config'
+import { authorizationCache } from '@/features/wallet/authorization-cache'
 
 const identity = { name: AppConfig.name }
 const queryClient = new QueryClient()
@@ -22,7 +23,12 @@ export function AppProviders({ children }: PropsWithChildren) {
 function SolanaNetworkProvider({ children }: PropsWithChildren) {
   const { selectedNetwork } = useNetwork()
   return (
-    <MobileWalletProvider chain={selectedNetwork.id} endpoint={selectedNetwork.url} identity={identity}>
+    <MobileWalletProvider
+      cache={authorizationCache}
+      chain={selectedNetwork.id}
+      endpoint={selectedNetwork.url}
+      identity={identity}
+    >
       {children}
     </MobileWalletProvider>
   )

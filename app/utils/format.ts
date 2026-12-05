@@ -6,6 +6,17 @@ export const grouped = (n: number, digits = 0): string => {
 
 export const naira = (n: number, digits = 0): string => `₦${grouped(n, digits)}`
 
+/** A naira price per token: two decimals, or four significant figures for tokens worth less than a naira. */
+export const nairaRate = (n: number): string =>
+  n >= 1 || n <= 0 ? naira(n, 2) : `₦${n.toFixed(3 - Math.floor(Math.log10(n)))}`
+
+/** A naira total: whole naira once it is large enough for that to be honest. */
+export const nairaTotal = (n: number): string => (n >= 1000 ? naira(n) : nairaRate(n))
+
+export const signedUsd = (n: number): string => `${n < 0 ? '−' : '+'}$${grouped(Math.abs(n))}`
+
+export const timeOfDay = (iso: string): string => new Date(iso).toTimeString().slice(0, 8)
+
 /** Up to 6 decimals, without trailing zeros: 5, 12.5, 0.000001 */
 export const tokens = (n: number): string => grouped(n, 6).replace(/\.?0+$/, '')
 

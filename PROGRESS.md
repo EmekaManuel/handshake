@@ -146,6 +146,49 @@ Screenshots: `docs/phase3-*.png`. Backend: 50 tests pass, and `POST /api/faucet`
 - The program stores no reference token or rate, so both go in an SPL Memo in the lock transaction: `handshake:v1;ref=<mint>;ngn=<rate>`. Both phones read it from the trade's first transaction. The program is unchanged. The memo is the seller's statement: nothing on chain checks the rate against CoinGecko.
 - The agreed rate is the one on screen when Lock is pressed; the quote refreshes every 30 s.
 
+## Phase 4: DONE (5 Dec 2026)
+
+The Trade room has a live watchdog and a trust card for the other party. New trade shows the buyer's trust card.
+
+### Fixed from Phase 3
+Reopening the app with a wallet connected **crashed the home screen**. Phase 3 was only tested on fresh installs. wallet-ui 4.4.1 saves each account's `address` as a string and only restores `publicKey` as a key object. `app/features/wallet/authorization-cache.ts`, passed to `MobileWalletProvider`, restores both. Retested: clean install, connect, sign, force-stop, reopen, sign again, then lock.
+
+### Run on the emulator (debug build, devnet, live CoinGecko data)
+| Check | Result |
+| --- | --- |
+| Trust card, active mainnet wallet `DrjniB6U7Ugi1rZZ1b5Xs9pffJ1EfhGijhC6Ms8ujgLe` | 30+ days, 449,497 trades, +$3,586,490 realised, 0% High-risk holdings |
+| Trust card, empty address `GTa4QSysJB44EM2Yur6ZemhaaL8KhztpgosgGUu8nKRH` | "New wallet: no trading history" |
+| USDT trade locked from the app | naira price only; value and last-checked time updated by themselves |
+| Unlisted long-tail trade (`4nud…pump`) locked from the app | price, liquidity, top holders and authorities all shown and updating |
+| Polling | 2 checks in 70 s on screen, 0 in 75 s in the background, 1 on return, 0 after cancel |
+| Price alarm, as buyer (trade locked by a script with an agreed rate of ₦1,500 for USDT) | alarm shown, one history entry across polls, baseline taken on first view |
+
+Only `PRICE_MOVE` has been seen on the emulator. `LIQUIDITY_PULLED`, `WHALE_SELLING` and `AUTHORITY_CHANGED` are covered by unit tests with recorded data, not by a live event. Backend: 88 tests pass. Screenshots: `docs/phase4-*.png`.
+
+### Built
+- `POST /api/watch` (`backend/src/watch.ts`) and `GET /api/wallet` (`backend/src/wallet.ts`).
+- App: watchdog panel (polls every 30 s only while the room is focused, the app is in front and the trade is locked), alarm history per trade in AsyncStorage, trust card.
+
+### CoinGecko endpoints added
+Checked against the published reference pages and with live calls (the docs MCP was not available).
+| Use | Endpoint | Note |
+| --- | --- | --- |
+| Trade count, realised PnL | `/onchain/wallets/{address}/pnl?networks=solana&per_page=300` | Analyst plan |
+| Wallet age | `/onchain/networks/solana/wallets/{address}/trades?from&to` | 30-day windows at most; `to` must not be in the future |
+| Holdings | `/onchain/wallets/{address}/balances?networks=solana` | |
+| A baseline pool that left the token's list | `/onchain/networks/solana/pools/{pool}` | |
+| Watchdog holders | `.../top_holders?holders=40` | pool accounts are labelled `LP` |
+
+### Decisions
+- **Differs from CLAUDE.md:** the whale rule skips holders labelled `LP`. A pool's balance falls whenever people buy; the liquidity rule covers pools.
+- A baseline holder missing from the top 40 counts as selling only if the smallest listed balance proves a drop of 10% or more.
+- Liquidity is compared on the same pool as at lock.
+- Only the seller's phone has the baseline from lock. Any other phone takes one when it first opens the locked trade, and the panel says so.
+- Wallet age looks back 12 windows of 30 days and reads "N+ days" when it may be older.
+- Trades = the larger of summed buys and sells from PnL (each swap appears on both sides).
+- High-risk share: SOL and official USDT/USDC count as safe, the 6 biggest other tokens are scored, and the share is of the value checked.
+- The agreed rate is labelled as what the seller recorded, since nothing on chain proves it came from CoinGecko. The watchdog compares it with the live rate on both phones.
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
@@ -160,7 +203,7 @@ cd app && npx expo start --dev-client && adb reverse tcp:8081 tcp:8081
 The first native build is slow and memory hungry (this Mac has 16 GB). Close other apps first; later builds take under a minute.
 
 ## Next
-1. Phase 4: `POST /api/watch`, the live watchdog panel, alarm history, `GET /api/wallet` and the trust card (New trade and Trade room).
+1. Phase 5: alarm notification and full-screen modal with sound, re-quote and cancel.
 2. You: deploy the backend to Vercel (`backend/README.md`) and give me the URL. Also set `BOT_SECRET_KEY`, `FAUCET_SECRET_KEY`, `SOLANA_RPC_URL`, `PROGRAM_ID` and `TEST_MINT` there before the faucet is used.
 
 ## Decisions
@@ -171,7 +214,8 @@ The first native build is slow and memory hungry (this Mac has 16 GB). Close oth
 - `AppConfig.uri` is still the template's `https://example.com` (used by the Sign In button).
 - The backend is not deployed. The app talks to a local server through `adb reverse tcp:8787 tcp:8787`.
 - Faucet limits live in memory, so they reset on restart and are per instance on serverless hosting. Keep the faucet wallet's balance small, or add a shared store before judging.
-- Phase 4 must decide how the buyer gets a baseline: only the seller's phone saves one at lock.
+- A trust card costs up to about 32 CoinGecko calls. There is only the 30 s cache and no rate limit on `/api/wallet`.
+- CoinGecko reports authorities as present or revoked, so a handover from one key to another raises no alarm.
 - The memo lookup reads at most 1000 signatures for a trade address.
 - The template's wallet tools (Sign In, Send Transaction and so on) are still at the bottom of Home.
 - No release APK yet, and nothing has run on a physical phone.

@@ -7,6 +7,10 @@ import type {
   Pool,
   SearchCoin,
   TokenInfo,
+  WalletBalances,
+  WalletHolding,
+  WalletPnl,
+  WalletTrades,
 } from './types'
 
 /** An upstream problem. The message is safe to show to clients (it never contains the key). */
@@ -56,24 +60,70 @@ export function parseHolders(raw: Raw): Holder[] | null {
   return list.flatMap((h: Raw): Holder[] => {
     const percentage = num(h?.percentage)
     const amount = num(h?.amount)
-    return percentage === null || amount === null ? [] : [{ address: String(h.address), percentage, amount }]
+    const label = typeof h?.label === 'string' ? h.label : null
+    return percentage === null || amount === null ? [] : [{ address: String(h.address), percentage, amount, label }]
   })
+}
+
+function toPool(p: Raw): Pool {
+  const a = p?.attributes ?? {}
+  return {
+    address: String(a.address ?? ''),
+    name: String(a.name ?? ''),
+    reserveUsd: num(a.reserve_in_usd) ?? 0,
+    createdAt: typeof a.pool_created_at === 'string' ? a.pool_created_at : null,
+    h1Buys: num(a.transactions?.h1?.buys) ?? 0,
+    h1Sells: num(a.transactions?.h1?.sells) ?? 0,
+  }
 }
 
 /** Pools come back ranked by CoinGecko (volume and liquidity), so index 0 is the "top pool". */
 export function parsePools(raw: Raw): Pool[] | null {
+  return Array.isArray(raw?.data) ? raw.data.map(toPool) : null
+}
+
+/** A single pool. Null when the reading has no reserve figure, so it can't be mistaken for an empty pool. */
+export function parsePool(raw: Raw): Pool | null {
+  return num(raw?.data?.attributes?.reserve_in_usd) === null ? null : toPool(raw.data)
+}
+
+export function parseWalletPnl(raw: Raw): WalletPnl | null {
+  const a = raw?.data?.attributes
+  const totalTokens = num(a?.total_tokens)
+  if (totalTokens === null || !Array.isArray(a.token_stats)) return null
+  const sum = (key: string): number => a.token_stats.reduce((n: number, t: Raw) => n + (num(t?.[key]) ?? 0), 0)
+  return {
+    totalTokens,
+    countedTokens: a.token_stats.length,
+    buys: sum('total_buy_count'),
+    sells: sum('total_sell_count'),
+    realizedPnlUsd: num(a.total_realized_pnl_usd),
+  }
+}
+
+export function parseWalletTrades(raw: Raw): WalletTrades | null {
   if (!Array.isArray(raw?.data)) return null
-  return raw.data.map((p: Raw): Pool => {
-    const a = p.attributes ?? {}
-    return {
-      address: String(a.address ?? ''),
-      name: String(a.name ?? ''),
-      reserveUsd: num(a.reserve_in_usd) ?? 0,
-      createdAt: typeof a.pool_created_at === 'string' ? a.pool_created_at : null,
-      h1Buys: num(a.transactions?.h1?.buys) ?? 0,
-      h1Sells: num(a.transactions?.h1?.sells) ?? 0,
-    }
+  const times: string[] = raw.data.flatMap((t: Raw) => {
+    const at = t?.attributes?.block_timestamp
+    return typeof at === 'string' && Number.isFinite(Date.parse(at)) ? [at] : []
   })
+  const oldest = times.reduce<string | null>((min, t) => (min === null || Date.parse(t) < Date.parse(min) ? t : min), null)
+  return { oldest, more: typeof raw.meta?.next_cursor === 'string' }
+}
+
+export function parseWalletBalances(raw: Raw): WalletBalances | null {
+  const a = raw?.data?.attributes
+  const totalUsd = num(a?.total_value_usd)
+  if (totalUsd === null || !Array.isArray(a.balances)) return null
+  return {
+    totalUsd,
+    holdings: a.balances.flatMap((b: Raw): WalletHolding[] => {
+      const valueUsd = num(b?.value_usd)
+      return valueUsd === null
+        ? [] // no price, so it has no share of the wallet's value
+        : [{ mint: String(b.address), symbol: String(b.symbol ?? ''), native: b.token_type === 'native', valueUsd }]
+    }),
+  }
 }
 
 export function parseCoinDetail(raw: Raw): CoinDetail | null {
@@ -175,8 +225,22 @@ export function createCoinGecko(opts: CoinGeckoOptions): CoinGecko {
     async tokenInfo(mint) {
       return parseTokenInfo(await get(`/onchain/networks/solana/tokens/${enc(mint)}/info`))
     },
-    async topHolders(mint) {
-      return parseHolders(await get(`/onchain/networks/solana/tokens/${enc(mint)}/top_holders?holders=10`))
+    async topHolders(mint, count = 10) {
+      return parseHolders(await get(`/onchain/networks/solana/tokens/${enc(mint)}/top_holders?holders=${count}`))
+    },
+    async pool(address) {
+      return parsePool(await get(`/onchain/networks/solana/pools/${enc(address)}`))
+    },
+    async walletPnl(address) {
+      return parseWalletPnl(await get(`/onchain/wallets/${enc(address)}/pnl?networks=solana&per_page=300`))
+    },
+    async walletTrades(address, fromSec, toSec) {
+      return parseWalletTrades(
+        await get(`/onchain/networks/solana/wallets/${enc(address)}/trades?from=${fromSec}&to=${toSec}&per_page=300`),
+      )
+    },
+    async walletBalances(address) {
+      return parseWalletBalances(await get(`/onchain/wallets/${enc(address)}/balances?networks=solana&per_page=100`))
     },
     async tokenPools(mint) {
       return parsePools(await get(`/onchain/networks/solana/tokens/${enc(mint)}/pools`))

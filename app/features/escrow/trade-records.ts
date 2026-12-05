@@ -1,13 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
-/** What this phone remembers about a trade it locked: the CoinGecko baseline the watchdog compares against. */
+/** What this phone remembers about a trade: the CoinGecko baseline its watchdog compares against. */
 export interface TradeRecord {
   trade: string
   ref: string
   agreedNgnPerToken: number
   /** The `baseline` object from /api/risk, stored as the server sent it. */
   baseline: unknown
-  lockSignature: string
+  /**
+   * 'first-view' means this phone didn't lock the trade, so its baseline is the token as it was when
+   * the trade was first opened here. Records without an origin were saved at lock.
+   */
+  origin?: 'lock' | 'first-view'
+  lockSignature?: string
   savedAt: string
 }
 

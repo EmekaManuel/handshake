@@ -119,6 +119,6 @@ export function buildBaseline(args: {
     mintAuthority: args.info?.mintAuthority ?? null,
     freezeAuthority: args.info?.freezeAuthority ?? null,
     topPool: top ? { address: top.address, reserveUsd: top.reserveUsd } : null,
-    topHolders: (args.holders ?? []).slice(0, 10).map((h) => ({ address: h.address, amount: h.amount })),
+    topHolders: (args.holders ?? []).slice(0, 10).map((h) => ({ address: h.address, amount: h.amount, label: h.label ?? null })),
   }
 }
