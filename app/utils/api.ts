@@ -31,8 +31,9 @@ export interface Quote {
 
 export interface RiskResult {
   ref: string
-  score: number
-  level: 'Low' | 'Medium' | 'High'
+  /** Null, with level Unknown, when CoinGecko had nothing to check. */
+  score: number | null
+  level: 'Low' | 'Medium' | 'High' | 'Unknown'
   reasons: string[]
   missing: string[]
   baseline: unknown

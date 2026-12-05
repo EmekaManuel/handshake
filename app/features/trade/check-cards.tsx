@@ -82,9 +82,9 @@ export function RiskCard({ query, mint, symbol }: { query: Q<RiskResult>; mint: 
   }
   // Official stablecoins are only scored on liquidity, so a clean result has nothing to add.
   if (STABLE_MINTS.has(mint) && r.reasons.length === 0 && r.missing.length === 0) return null
-  // A clean score with checks missing only means nothing bad was seen, so it isn't shown as safe.
-  const incomplete = r.reasons.length === 0 && r.missing.length > 0
-  const fill = c[incomplete ? 'caution' : levelColors[r.level]]
+  // No score at all, or a clean one with checks missing: nothing bad was seen, which isn't the same as safe.
+  const incomplete = r.level === 'Unknown' || (r.reasons.length === 0 && r.missing.length > 0)
+  const fill = c[r.level === 'Unknown' || incomplete ? 'caution' : levelColors[r.level]]
   const reasonColor = r.level === 'High' ? 'alarm-ink' : 'caution-ink'
   return (
     <Card>

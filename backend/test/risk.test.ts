@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { createApp } from '../src/app'
 import { parseHolders, parsePools, parseTokenInfo } from '../src/coingecko'
 import { USDC_MINT } from '../src/constants'
 import { buildBaseline, levelFor, scoreRisk } from '../src/risk'
 import type { Holder, Pool } from '../src/types'
-import { FAKE_USDT, LONG_TAIL, REAL_USDT, fixture, info } from './helpers'
+import { FAKE_USDT, LONG_TAIL, REAL_USDT, fixture, info, stubCg } from './helpers'
 
 const NOW = new Date('2026-12-05T12:00:00Z')
 
@@ -76,6 +77,31 @@ describe('scoreRisk', () => {
     expect(r.missing).toEqual(['mint authority', 'top holders'])
   })
 
+  it('gives no score when none of the checks could run', () => {
+    expect(run({ info: null, holders: null, pools: null })).toMatchObject({
+      score: null,
+      level: 'Unknown',
+      reasons: [],
+      missing: ['token info', 'top holders', 'pools'],
+    })
+    expect(run({ info: info({ mintAuthority: null, freezeAuthority: null }), holders: [], pools: null }).score).toBeNull()
+    // A stablecoin is only checked on liquidity, so without pools there is nothing left, whatever else came back.
+    expect(scoreRisk({ mint: REAL_USDT, info: info(), holders: holders([5]), pools: null, now: NOW })).toMatchObject({
+      score: null,
+      level: 'Unknown',
+    })
+  })
+
+  it.each<[string, Partial<Parameters<typeof scoreRisk>[0]>]>([
+    ['pools', { info: null, holders: null }],
+    ['one authority', { info: info({ mintAuthority: null }), holders: null, pools: null }],
+    ['top holders', { info: null, pools: null }],
+  ])('scores when only %s could be checked, and lists the rest as missing', (_name, over) => {
+    const r = run(over)
+    expect(r.score).toBe(100)
+    expect(r.missing.length).toBeGreaterThan(0)
+  })
+
   it('official USDT skips everything except liquidity, even with scary authorities and holders', () => {
     const r = scoreRisk({
       mint: REAL_USDT,
@@ -102,7 +128,15 @@ describe('scoreRisk', () => {
       now: NOW,
     })
     expect(r.deductions.map((d) => d.code)).toContain('LOW_LIQUIDITY') // about $36k in its top pool
-    expect(r.score).toBeLessThan(100)
+    expect(r.score!).toBeLessThan(100)
+  })
+})
+
+describe('GET /api/risk', () => {
+  it('does not call an address CoinGecko knows nothing about low risk', async () => {
+    const res = await createApp(stubCg()).request(`/api/risk?ref=${LONG_TAIL}`)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ score: null, level: 'Unknown', baseline: { mint: LONG_TAIL, topPool: null } })
   })
 })
 

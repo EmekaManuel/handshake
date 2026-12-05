@@ -8,8 +8,9 @@ export interface Deduction {
 }
 
 export interface RiskResult {
-  score: number
-  level: RiskLevel
+  /** 0-100. Null when none of the checks could run: no data is not a clean bill of health. */
+  score: number | null
+  level: RiskLevel | 'Unknown'
   /** Plain-English reason for every deduction. Empty means no red flags were found. */
   reasons: string[]
   deductions: Deduction[]
@@ -96,6 +97,10 @@ export function scoreRisk({ mint, info, holders, pools, now = new Date() }: Risk
         reason: `${Math.round((top.h1Sells / trades) * 100)}% of trades in the last hour were sells.`,
       })
   }
+
+  const authoritiesRead = !stable && !!info && (info.mintAuthority !== null || info.freezeAuthority !== null)
+  const holdersRead = !stable && !!holders?.length
+  if (pools === null && !authoritiesRead && !holdersRead) return { score: null, level: 'Unknown', reasons: [], deductions, missing }
 
   const score = Math.max(0, 100 - deductions.reduce((s, d) => s + d.points, 0))
   return { score, level: levelFor(score), reasons: deductions.map((d) => d.reason), deductions, missing }

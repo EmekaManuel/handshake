@@ -231,6 +231,9 @@ Audio was confirmed from Android's audio and notification logs, not by ear. Scre
 - When risk checks are missing and nothing was deducted, the app says "Not fully checked" instead of showing a score.
 - The release QR component from the design is left for Phase 6. No Seeker badge (out of scope).
 
+## Fix: risk score with no data (5 Dec 2026)
+`/api/risk` returned 100 (Low) for an address CoinGecko knows nothing about. **Differs from CLAUDE.md:** when none of the checks can run it now returns `score: null`, `level: "Unknown"`. Checked against the local backend and on the emulator (the card shows "Not fully checked" with no score). Backend: 93 tests pass.
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
@@ -262,7 +265,7 @@ The first native build is slow and memory hungry (this Mac has 16 GB). Close oth
 - CoinGecko reports authorities as present or revoked, so a handover from one key to another raises no alarm.
 - The memo lookup reads at most 1000 signatures for a trade address.
 - The template's wallet tools (Sign In, Send Transaction and so on) are still on Home, folded under "Wallet tools".
-- `/api/risk` still returns 100 (Low) when none of the checks could run, for example for an address that is not a token. The app shows "Not fully checked", but the backend should be fixed.
+- A token with only some checks missing still gets a score; `missing` lists what was not checked, and the app shows "Not fully checked" when nothing was deducted.
 - The looping alarm inside the app plays on the media volume; the notification uses the alarm volume. With media muted, the sheet only vibrates.
 - No release APK yet, and nothing has run on a physical phone.
 - Emulator only: if Gboard opens its stylus tutorial, run `adb shell settings put secure stylus_handwriting_enabled 0`.
