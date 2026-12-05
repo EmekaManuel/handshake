@@ -189,6 +189,48 @@ Checked against the published reference pages and with live calls (the docs MCP 
 - High-risk share: SOL and official USDT/USDC count as safe, the 6 biggest other tokens are scored, and the share is of the value checked.
 - The agreed rate is labelled as what the seller recorded, since nothing on chain proves it came from CoinGecko. The watchdog compares it with the live rate on both phones.
 
+## Phase 5 and the design port: DONE (5 Dec 2026)
+
+The four forced alarm types each ring the emulator, and both actions (re-quote and walk away) work against devnet.
+
+**Limit:** the watchdog only runs while the trade room is open and the app is in front (background watching is out of scope). A real alarm therefore cannot wake a phone whose app is in the background. The background notification was exercised with the developer test button only.
+
+### Run on the emulator (debug build, devnet, live CoinGecko data)
+| Check | Result |
+| --- | --- |
+| Clean install: permission explanation, then connect, sign test message, force-stop, reopen | pass |
+| Channel `handshake-alarm` (read with `dumpsys notification`) | max importance, bundled sound, custom vibration, alarm audio usage |
+| Forced price move, liquidity pulled, whale selling, authority changed | each opens the full-screen sheet, starts looping audio and vibration, posts a notification with its own title |
+| Silence, then close | audio and vibration stop; the notification is dismissed |
+| Re-quote: seller offers from the sheet, buyer accepts in the trade room | new naira amount shown as signed by both; the watchdog compares against the new rate |
+| Walk away as buyer | cancel transaction confirmed on devnet |
+| Walk away as seller | explains: ask the buyer to cancel, or wait for expiry and reclaim |
+| "Send a notification in 10 s", app in the background | posted on the alarm channel; the system played it and vibrated |
+| Tap that notification, app in the background | opens the trade room with the alarm sheet |
+| Tap it after the app process was killed (`am kill`) | same, and the opening animation is skipped |
+| Opening animation on a normal launch (screen recording) | plays and hands over to Home |
+| Dark mode, Home and trade room | pass |
+
+Audio was confirmed from Android's audio and notification logs, not by ear. Screenshots: `docs/phase5-*.png`. App: `tsc`, lint, Prettier and 8 unit tests (`npm test` in `app/`) pass. A scan found no CoinGecko, bot or faucet secret in the repo, git history, a fresh JS bundle or the debug APK. The backend did not change.
+
+**Not verified:** a physical phone; a release APK (in the debug build the dev client shows a blank loading screen before the opening animation); real (not forced) liquidity, whale and authority alarms; reduced motion; Do Not Disturb; the "Not now" path of the permission sheet.
+
+### Built
+- Alarms: Android channel, permission explanation on first launch, full-screen sheet with looping sound and vibration, notification tap routing.
+- Re-quote and walk away from the sheet; re-quote and accept from the trade room.
+- Developer test: in the trade room, press and hold the "Watchdog" title for about a second. It forces any of the four alarms or sends a delayed notification. Forced alarms go through the real alarm pipeline and their messages start "Test alarm:".
+- Design port from `design/` (not committed): tokens in light and dark, Inter and JetBrains Mono, components in `app/components/ds/`, restyled Home, New trade and trade room, new icon, splash and opening animation. `node scripts/make-app-assets.mjs` regenerates the icons and the alarm sound.
+
+### Decisions
+- **Re-quote is two signed transactions.** The program stores no rate, so each side sends a zero-lamport transfer to the trade address with a memo `handshake:v1;requote;trade=<pda>;ngn=<rate>`. A rate is agreed once the seller and the buyer have both signed the same value. Offers lapse after 15 minutes, signatures from anyone else are ignored, and the program is unchanged. Each offer or acceptance costs a network fee. Nothing on chain checks the rate against CoinGecko, and `release` does not depend on it.
+- A buyer can make a first offer only from the alarm sheet; the seller can also do it from the trade room.
+- The developer test switch ships in the app, so a judge can hear an alarm without waiting for the market.
+- **Differs from CLAUDE.md, following the design:** for USDT/USDC the risk card is hidden when there is nothing to report.
+- The rate band is hidden for an Imposter token, so a blocked copy never looks tradeable.
+- The 7-day range on the rate band is naira per $1, which is what the backend returns.
+- When risk checks are missing and nothing was deducted, the app says "Not fully checked" instead of showing a score.
+- The release QR component from the design is left for Phase 6. No Seeker badge (out of scope).
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
@@ -199,11 +241,13 @@ npx solana-mobile@latest device install fakewallet   # once per fresh emulator
 cd app/android && CMAKE_BUILD_PARALLEL_LEVEL=3 ./gradlew :app:assembleDebug -PreactNativeArchitectures=arm64-v8a --max-workers=3
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 cd app && npx expo start --dev-client && adb reverse tcp:8081 tcp:8081
+cd app && npm test                            # app unit tests
+cd app && npx expo prebuild -p android        # after changing app.json plugins, icons or sounds
 ```
 The first native build is slow and memory hungry (this Mac has 16 GB). Close other apps first; later builds take under a minute.
 
 ## Next
-1. Phase 5: alarm notification and full-screen modal with sound, re-quote and cancel.
+1. Phase 6: release QR (buyer signs, seller scans and releases).
 2. You: deploy the backend to Vercel (`backend/README.md`) and give me the URL. Also set `BOT_SECRET_KEY`, `FAUCET_SECRET_KEY`, `SOLANA_RPC_URL`, `PROGRAM_ID` and `TEST_MINT` there before the faucet is used.
 
 ## Decisions
@@ -217,6 +261,8 @@ The first native build is slow and memory hungry (this Mac has 16 GB). Close oth
 - A trust card costs up to about 32 CoinGecko calls. There is only the 30 s cache and no rate limit on `/api/wallet`.
 - CoinGecko reports authorities as present or revoked, so a handover from one key to another raises no alarm.
 - The memo lookup reads at most 1000 signatures for a trade address.
-- The template's wallet tools (Sign In, Send Transaction and so on) are still at the bottom of Home.
+- The template's wallet tools (Sign In, Send Transaction and so on) are still on Home, folded under "Wallet tools".
+- `/api/risk` still returns 100 (Low) when none of the checks could run, for example for an address that is not a token. The app shows "Not fully checked", but the backend should be fixed.
+- The looping alarm inside the app plays on the media volume; the notification uses the alarm volume. With media muted, the sheet only vibrates.
 - No release APK yet, and nothing has run on a physical phone.
 - Emulator only: if Gboard opens its stylus tutorial, run `adb shell settings put secure stylus_handwriting_enabled 0`.
