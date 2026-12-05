@@ -1,9 +1,9 @@
 import { Keypair, PublicKey } from '@solana/web3.js'
 import { describe, expect, it } from 'vitest'
-import { createApp, type AppDeps } from '../src/routes'
-import { createLimiter } from '../src/limiter'
-import { isWalletAddress } from '../src/solana'
-import type { CoinGecko } from '../src/types'
+import { createApp, type AppDeps } from '../src/routes.js'
+import { createLimiter } from '../src/limiter.js'
+import { isWalletAddress } from '../src/solana.js'
+import type { CoinGecko } from '../src/types.js'
 
 const wallet = () => Keypair.generate().publicKey.toBase58()
 const claim = (app: ReturnType<typeof createApp>, body: unknown) =>

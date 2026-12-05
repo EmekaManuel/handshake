@@ -1,8 +1,8 @@
 import { Hono } from 'hono'
-import { createApp } from './routes'
-import { createCoinGecko } from './coingecko'
-import { createPracticeChain, type PracticeChain } from './escrow'
-import { createSolanaFaucet, type Faucet } from './faucet'
+import { createApp } from './routes.js'
+import { createCoinGecko } from './coingecko.js'
+import { createPracticeChain, type PracticeChain } from './escrow.js'
+import { createSolanaFaucet, type Faucet } from './faucet.js'
 
 // Vercel (and other fetch-style runtimes) import this default export.
 // Secrets come from the environment only; they are never in the repo or sent to the app.

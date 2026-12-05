@@ -4,7 +4,7 @@ import {
   getAssociatedTokenAddressSync,
 } from '@solana/spl-token'
 import { LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction } from '@solana/web3.js'
-import { HUSDT_DECIMALS, devnetConnection, keypairFromBase58, sendAndPoll } from './solana'
+import { HUSDT_DECIMALS, devnetConnection, keypairFromBase58, sendAndPoll } from './solana.js'
 
 export const FAUCET_SOL = 0.05
 export const FAUCET_HUSDT = 100

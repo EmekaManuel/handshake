@@ -1,5 +1,5 @@
-import { STABLE_MINTS } from './constants'
-import type { Baseline, CoinGecko, Holder, Pool, TokenInfo } from './types'
+import { STABLE_MINTS } from './constants.js'
+import type { Baseline, CoinGecko, Holder, Pool, TokenInfo } from './types.js'
 
 export const PRICE_MOVE_LIMIT = 0.03
 export const LIQUIDITY_DROP_LIMIT = 0.3

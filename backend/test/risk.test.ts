@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { createApp } from '../src/routes'
-import { parseHolders, parsePools, parseTokenInfo } from '../src/coingecko'
-import { USDC_MINT } from '../src/constants'
-import { buildBaseline, levelFor, scoreRisk } from '../src/risk'
-import type { Holder, Pool } from '../src/types'
-import { FAKE_USDT, LONG_TAIL, REAL_USDT, fixture, info, stubCg } from './helpers'
+import { createApp } from '../src/routes.js'
+import { parseHolders, parsePools, parseTokenInfo } from '../src/coingecko.js'
+import { USDC_MINT } from '../src/constants.js'
+import { buildBaseline, levelFor, scoreRisk } from '../src/risk.js'
+import type { Holder, Pool } from '../src/types.js'
+import { FAKE_USDT, LONG_TAIL, REAL_USDT, fixture, info, stubCg } from './helpers.js'
 
 const NOW = new Date('2026-12-05T12:00:00Z')
 

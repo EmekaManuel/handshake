@@ -110,11 +110,11 @@ function writeIndex() {
   const files = fs.readdirSync(REPLAY_DIR).filter((f) => f.endsWith('.json'))
   const dated = files.map((f) => ({ f, at: (JSON.parse(fs.readFileSync(path.join(REPLAY_DIR, f), 'utf8')) as Replay).recordedAt }))
   dated.sort((a, b) => b.at.localeCompare(a.at))
-  const imports = dated.map((d, i) => `import r${i} from './${d.f}'`).join('\n')
+  const imports = dated.map((d, i) => `import r${i} from './${d.f}' with { type: 'json' }`).join('\n')
   const list = dated.map((_, i) => `r${i} as Replay`).join(', ')
   fs.writeFileSync(
     path.join(REPLAY_DIR, 'index.ts'),
-    `// Written by scripts/record-replay.ts. Static imports, so serverless bundlers include the data.\nimport type { Replay } from '../src/replay'\n${imports}\n\n/** Newest first. */\nexport const replays: Replay[] = [${list}]\n`,
+    `// Written by scripts/record-replay.ts. Static imports, so serverless bundlers include the data.\nimport type { Replay } from '../src/replay.js'\n${imports}\n\n/** Newest first. */\nexport const replays: Replay[] = [${list}]\n`,
   )
 }
 

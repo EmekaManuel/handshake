@@ -1,5 +1,5 @@
-import { PRICE_BAND } from './constants'
-import type { ChartPoint } from './types'
+import { PRICE_BAND } from './constants.js'
+import type { ChartPoint } from './types.js'
 
 export interface Quote {
   ref: string

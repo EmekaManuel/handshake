@@ -282,9 +282,15 @@ The first build of the seller screen crashed on opening the trade room: the Reac
 - **Checks.** App type check, lint, formatting and 22 tests passed. Backend type check and 100 tests passed, including refusal of forged, expired, cross-trade and closed-trade release codes. Recorder type check passed.
 - **Test setup.** The updated backend ran on loopback port 8788, with the emulator’s port 8787 forwarded to it. Practice rate limits remain per server instance. Deployment, a release APK and physical-device testing remain open.
 
-## Vercel build fix (5 Dec 2026)
+## Vercel build and runtime fixes (5 Dec 2026)
 
-Vercel selected the route factory in `src/app.ts` and its TypeScript 7 build failed with `TS2688`. Renamed the factory file to `src/routes.ts` so Vercel discovers `src/index.ts`, and pinned the backend to TypeScript 6.0.3. The Vercel dry run confirmed that local environment files are excluded. A clean install and local Vercel production build passed, along with the backend type check and 100 tests. The production deployment needs a retry.
+Vercel selected the route factory in `src/app.ts` and its TypeScript 7 build failed with `TS2688`. Renamed the factory file to `src/routes.ts` so Vercel discovers `src/index.ts`, and pinned the backend to TypeScript 6.0.3. The Vercel dry run confirmed that local environment files are excluded. A clean local Vercel production build passed.
+
+The public deployment built successfully, but Vercel's Node runtime returned HTTP 500 because it could not resolve the extensionless imports in the compiled JavaScript. The backend now checks imports with TypeScript's NodeNext mode, uses explicit JavaScript import paths and marks JSON imports with attributes. Compiled code started under plain Node in an isolated copy of the function package. Health, quote with a mocked CoinGecko response, and the bundled LIBRA replay worked. Faucet and practice rejected empty requests before any transaction. The backend and recorder type checks and all 100 backend tests passed. The public alias needs a redeploy and live verification. [Public health endpoint](https://handshake-api-seven.vercel.app/api/health)
+
+The redeploy still returned HTTP 500 with `ERR_REQUIRE_ESM`: `rpc-websockets` (used by `@solana/web3.js`) `require()`s `uuid` 14, which only ships ES modules. The isolated check above missed it because local Node allows that. Reproduce it with `node --no-experimental-require-module`. Fixed with an npm override that pins that nested `uuid` to 11.
+
+**Live API verified after the second redeploy (5 Dec 2026):** health; verify (USDT verified, fake USDT imposter, long-tail token unlisted); quote; risk; watch (price alarm); wallet card for a wallet with no history; LIBRA replay (price and liquidity alarms); rejected bad requests; faucet (sent, then 429 on the second claim); practice start; refusal of a forged release code; practice release (25 hUSDT arrived and the trade account closed). Run from a script, not from the app.
 
 ## Dev commands
 ```bash
@@ -306,7 +312,7 @@ adb emu automation play $ANDROID_HOME/emulator/resources/macros/Walk_to_image_ro
 The first native build is slow and memory hungry (this Mac has 16 GB). Close other apps first; later builds take under a minute.
 
 ## Next
-1. Deploy the backend to Vercel with the production environment variables in the [backend README](backend/README.md#deploy-to-vercel).
+1. Commit the Vercel runtime fixes.
 2. Point the app at the deployed backend, build the release APK, then test install, connect, sign, and the end-to-end demo with that build.
 
 ## Decisions
@@ -315,7 +321,7 @@ The first native build is slow and memory hungry (this Mac has 16 GB). Close oth
 
 ## Known issues
 - `AppConfig.uri` is still the template's `https://example.com` (used by the Sign In button).
-- The backend is not deployed. The app talks to a local server through `adb reverse tcp:8787 tcp:8787`.
+- The app still talks to the local server through `adb reverse`, not the deployed API.
 - Faucet limits live in memory, so they reset on restart and are per instance on serverless hosting. Keep the faucet wallet's balance small, or add a shared store before judging.
 - A trust card costs up to about 32 CoinGecko calls. There is only the 30 s cache and no rate limit on `/api/wallet`.
 - CoinGecko reports authorities as present or revoked, so a handover from one key to another raises no alarm.

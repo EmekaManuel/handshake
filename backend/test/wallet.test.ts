@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createApp } from '../src/routes'
-import { CgError, parseWalletBalances, parseWalletPnl, parseWalletTrades } from '../src/coingecko'
-import type { CoinGecko, WalletTrades } from '../src/types'
-import { WINDOWS, readAge, tradeWindows, walletCard } from '../src/wallet'
-import { fixture, info, stubCg } from './helpers'
+import { createApp } from '../src/routes.js'
+import { CgError, parseWalletBalances, parseWalletPnl, parseWalletTrades } from '../src/coingecko.js'
+import type { CoinGecko, WalletTrades } from '../src/types.js'
+import { WINDOWS, readAge, tradeWindows, walletCard } from '../src/wallet.js'
+import { fixture, info, stubCg } from './helpers.js'
 
 const WALLET = 'FtWj7MLjfwSSShy84MvLuqY79864fEVJ5hrXNKEWsYbL'
 const NOW = new Date('2026-12-05T18:00:00Z')

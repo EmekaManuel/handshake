@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { createApp } from '../src/routes'
-import { parseHolders, parsePool } from '../src/coingecko'
-import { USDC_MINT, USDT_MINT } from '../src/constants'
-import { buildBaseline } from '../src/risk'
-import type { Baseline, Holder, Pool } from '../src/types'
-import { evaluateWatch, runWatch, type WatchInputs } from '../src/watch'
-import { fixture, info, stubCg } from './helpers'
+import { createApp } from '../src/routes.js'
+import { parseHolders, parsePool } from '../src/coingecko.js'
+import { USDC_MINT, USDT_MINT } from '../src/constants.js'
+import { buildBaseline } from '../src/risk.js'
+import type { Baseline, Holder, Pool } from '../src/types.js'
+import { evaluateWatch, runWatch, type WatchInputs } from '../src/watch.js'
+import { fixture, info, stubCg } from './helpers.js'
 
 const MINT = '4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump'
 const holders = parseHolders(fixture('longtail-holders'))!

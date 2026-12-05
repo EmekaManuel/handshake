@@ -3,8 +3,8 @@ import { ASSOCIATED_TOKEN_PROGRAM_ID, TOKEN_PROGRAM_ID, getAssociatedTokenAddres
 import { Keypair, PublicKey, SystemProgram, Transaction, TransactionInstruction } from '@solana/web3.js'
 import bs58 from 'bs58'
 import { randomBytes } from 'node:crypto'
-import idl from './idl/handshake_escrow.json'
-import { devnetConnection, keypairFromBase58, sendAndPoll } from './solana'
+import idl from './idl/handshake_escrow.json' with { type: 'json' }
+import { devnetConnection, keypairFromBase58, sendAndPoll } from './solana.js'
 
 const MEMO_PROGRAM_ID = new PublicKey('MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr')
 

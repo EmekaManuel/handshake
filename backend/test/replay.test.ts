@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { createApp } from '../src/routes'
-import { stubCg } from './helpers'
+import { createApp } from '../src/routes.js'
+import { stubCg } from './helpers.js'
 
 it('plays LIBRA through the live watchdog rules and reports unavailable signals', async () => {
   const app = createApp(stubCg())

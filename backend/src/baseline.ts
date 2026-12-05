@@ -1,4 +1,4 @@
-import type { Baseline } from './types'
+import type { Baseline } from './types.js'
 
 const ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 const isAddress = (v: unknown): v is string => typeof v === 'string' && ADDRESS_RE.test(v)

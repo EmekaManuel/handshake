@@ -1,7 +1,7 @@
-import { STABLE_MINTS } from './constants'
-import { scoreRisk } from './risk'
-import type { CoinGecko, WalletBalances, WalletHolding, WalletPnl, WalletTrades } from './types'
-import { CgError } from './coingecko'
+import { STABLE_MINTS } from './constants.js'
+import { scoreRisk } from './risk.js'
+import type { CoinGecko, WalletBalances, WalletHolding, WalletPnl, WalletTrades } from './types.js'
+import { CgError } from './coingecko.js'
 
 const WINDOW_SEC = 30 * 86_400 // the longest span the trades endpoint accepts
 export const WINDOWS = 12 // about a year of history

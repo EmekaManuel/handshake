@@ -1,4 +1,4 @@
-import { CACHE_TTL_MS, COINGECKO_BASE_URL } from './constants'
+import { CACHE_TTL_MS, COINGECKO_BASE_URL } from './constants.js'
 import type {
   ChartPoint,
   CoinDetail,
@@ -11,7 +11,7 @@ import type {
   WalletHolding,
   WalletPnl,
   WalletTrades,
-} from './types'
+} from './types.js'
 
 /** An upstream problem. The message is safe to show to clients (it never contains the key). */
 export class CgError extends Error {

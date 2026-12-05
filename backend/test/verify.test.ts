@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { parseCoinDetail, parseSearch, parseTokenInfo } from '../src/coingecko'
-import { verifyMint } from '../src/verify'
-import { FAKE_USDT, REAL_USDT, fakeCg, fixture, info } from './helpers'
+import { parseCoinDetail, parseSearch, parseTokenInfo } from '../src/coingecko.js'
+import { verifyMint } from '../src/verify.js'
+import { FAKE_USDT, REAL_USDT, fakeCg, fixture, info } from './helpers.js'
 
 // Built from real CoinGecko responses recorded on 5 Dec 2026.
 const tether = parseCoinDetail(fixture('tether-coin'))!

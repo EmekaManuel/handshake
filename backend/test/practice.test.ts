@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs'
 import { Keypair, PublicKey } from '@solana/web3.js'
 import nacl from 'tweetnacl'
 import { describe, expect, it, vi } from 'vitest'
-import { createApp } from '../src/routes'
-import { USDT_MINT } from '../src/constants'
-import type { ChainTrade, PracticeChain } from '../src/escrow'
-import { encodeReleasePayload, releaseMessage } from '../src/release-qr'
-import { info, stubCg } from './helpers'
+import { createApp } from '../src/routes.js'
+import { USDT_MINT } from '../src/constants.js'
+import type { ChainTrade, PracticeChain } from '../src/escrow.js'
+import { encodeReleasePayload, releaseMessage } from '../src/release-qr.js'
+import { info, stubCg } from './helpers.js'
 
 const now = 1_800_000_000
 const sent = { signature: 'test-signature', confirmed: true }

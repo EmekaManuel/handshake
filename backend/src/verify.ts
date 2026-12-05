@@ -1,5 +1,5 @@
-import { shortMint } from './constants'
-import type { CoinDetail, CoinGecko, SearchCoin } from './types'
+import { shortMint } from './constants.js'
+import type { CoinDetail, CoinGecko, SearchCoin } from './types.js'
 
 export type VerifyStatus = 'VERIFIED' | 'IMPOSTER' | 'UNLISTED'
 

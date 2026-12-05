@@ -1,9 +1,9 @@
 // Practice trades: a bot plays the seller, so one person with one phone can run a whole trade.
-import { USDT_MINT, REFERENCE_COIN_ID } from './constants'
-import type { PracticeChain, Sent } from './escrow'
-import { verifyRelease, type Check } from './release-qr'
-import { HUSDT_DECIMALS } from './solana'
-import type { CoinGecko } from './types'
+import { USDT_MINT, REFERENCE_COIN_ID } from './constants.js'
+import type { PracticeChain, Sent } from './escrow.js'
+import { verifyRelease, type Check } from './release-qr.js'
+import { HUSDT_DECIMALS } from './solana.js'
+import type { CoinGecko } from './types.js'
 
 export const PRACTICE_HUSDT = 25
 export const PRACTICE_EXPIRY_SECS = 1800

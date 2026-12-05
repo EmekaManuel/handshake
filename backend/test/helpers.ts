@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import type { CoinDetail, CoinGecko, SearchCoin, TokenInfo } from '../src/types'
+import type { CoinDetail, CoinGecko, SearchCoin, TokenInfo } from '../src/types.js'
 
 export const fixture = (name: string): unknown =>
   JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'))

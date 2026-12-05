@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { parseChart, parseHolders, parsePools, parseTokenInfo } from '../src/coingecko'
-import { computeQuote, sevenDayRange } from '../src/quote'
-import { REAL_USDT, fixture } from './helpers'
+import { parseChart, parseHolders, parsePools, parseTokenInfo } from '../src/coingecko.js'
+import { computeQuote, sevenDayRange } from '../src/quote.js'
+import { REAL_USDT, fixture } from './helpers.js'
 
 describe('computeQuote', () => {
   const base = { ref: REAL_USDT, amount: 100, priceUsd: 1, usdtUsd: 1, usdtNgn: 1500, chartNgn: null }

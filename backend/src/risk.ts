@@ -1,5 +1,5 @@
-import { STABLE_MINTS } from './constants'
-import type { Baseline, Holder, Pool, RiskLevel, TokenInfo } from './types'
+import { STABLE_MINTS } from './constants.js'
+import type { Baseline, Holder, Pool, RiskLevel, TokenInfo } from './types.js'
 
 export interface Deduction {
   code: 'MINT_AUTHORITY' | 'FREEZE_AUTHORITY' | 'TOP_HOLDERS' | 'LOW_LIQUIDITY' | 'NEW_POOL' | 'SELL_PRESSURE'

@@ -1,8 +1,8 @@
 // Replays a recorded rug through the same watchdog rules as a live check.
-import { replays } from '../replays'
-import { buildBaseline } from './risk'
-import type { Holder, Pool, TokenInfo } from './types'
-import { evaluateWatch, type WatchResult } from './watch'
+import { replays } from '../replays/index.js'
+import { buildBaseline } from './risk.js'
+import type { Holder, Pool, TokenInfo } from './types.js'
+import { evaluateWatch, type WatchResult } from './watch.js'
 
 export interface ReplayStep {
   at: string
