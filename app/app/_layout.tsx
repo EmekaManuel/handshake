@@ -8,6 +8,7 @@ export default function RootLayout() {
     <AppProviders>
       <Stack>
         <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="new-trade" options={{ title: 'New trade' }} />
       </Stack>
       <StatusBar style="auto" />
     </AppProviders>

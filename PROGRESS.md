@@ -21,6 +21,67 @@ Done when: a signed message shows in the app on the emulator. Met: see `docs/pha
 - Release APK (only the debug build has been run).
 - A physical device.
 
+## Phase 1: backend verify, quote, risk and the New trade screen (Sun 6 Dec) - DONE except deploy
+
+### CoinGecko endpoints confirmed
+The coingecko-docs MCP was added mid-session and its tools were not available, so every endpoint below was confirmed by calling the live Pro API with the project key (5 Dec 2026). Real responses are saved as test fixtures in `backend/test/fixtures/`.
+
+| Endpoint (under `https://pro-api.coingecko.com/api/v3`) | Used for | Confirmed fields |
+| --- | --- | --- |
+| `/simple/price?ids=tether&vs_currencies=usd,ngn` | USD to NGN | `tether.usd`, `tether.ngn` |
+| `/onchain/simple/networks/solana/token_price/{mint}` | token USD price | `data.attributes.token_prices[mint]` (string) |
+| `/onchain/networks/solana/tokens/{mint}/info` | name, symbol, **coin id**, authorities | `data.attributes.coingecko_coin_id`, `.name`, `.symbol`, `.mint_authority`, `.freeze_authority`, `.holders.count`, `.gt_verified` |
+| `/onchain/networks/solana/tokens/{mint}/top_holders?holders=10` | top-10 share | `data.attributes.holders[]` with `address`, `amount`, `percentage` (strings) |
+| `/onchain/networks/solana/tokens/{mint}/pools` | liquidity, age, sells | `data[].attributes`: `address`, `reserve_in_usd`, `pool_created_at`, `transactions.h1.{buys,sells}` |
+| `/onchain/networks/solana/pools/{pool}/trades` | replay and watchdog (later phases) | `data[].attributes`: `block_timestamp`, `kind`, `from/to_token_address`, `volume_in_usd`, `price_*_in_usd` |
+| `/coins/{id}` | official Solana contract | `platforms.solana` (also `detail_platforms.solana.contract_address`) |
+| `/search?query=` | find the real coin behind a symbol | `coins[]`: `id`, `name`, `symbol`, `market_cap_rank` |
+| `/coins/{id}/market_chart?vs_currency=ngn&days=7` | 7-day naira range | `prices[[ms, price]]`, 168 hourly points |
+| `/onchain/search/pools?query=&network=solana&include=base_token` | finding look-alike tokens | `included[]` tokens |
+| `/onchain/networks/solana/trending_pools?include=base_token` | finding long-tail demo tokens | `included[]` tokens |
+
+Not yet checked: the wallet PnL and trades endpoints for the trust card (Phase 4).
+
+### Differences from CLAUDE.md
+- The coin id is `coingecko_coin_id` on the token **info** response, as the brief guessed. It is `null` for look-alikes.
+- `mint_authority` and `freeze_authority` are the strings `"yes"`, `"no"` or `"unknown"`, and are `null` for some tokens (the fake USDT below has none). We treat `null` as "couldn't check" and don't score it either way.
+- Pools come back ranked by CoinGecko, not by liquidity. "Top pool" means the first one returned. Some junk pools show huge `reserve_in_usd` with zero trades, which is why we don't sort by it.
+- Real fakes are rarely named exactly "USDT". Most are called `USDT-TRC20`, `ERC20-USDT`, `SOL-USDT`, `Tether USD` and so on, so `verify` also searches each word of the symbol.
+- The 7-day range is the USD to NGN rate (Tether/NGN chart divided by today's Tether/USD), not a per-token range.
+- The sell-share signal is only scored when the top pool had at least 10 trades in the last hour, to avoid noise.
+
+### Demo mints (mainnet)
+| Case | Mint | Result |
+| --- | --- | --- |
+| Official USDT | `Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB` | VERIFIED, risk 100 Low |
+| Fake USDT ("Tether USD", symbol USDT, about $1.00, about $36k liquidity, 83% in top 10 holders) | `HBiHPHC6JFCE3cfCrERiFnJUVTzGErhZm9RmsTtzDJUb` | IMPOSTER, names the real mint, risk 60 Medium |
+| Unlisted long-tail (pump.fun token, pool about 1 day old, about $46k liquidity) | `4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump` | UNLISTED, risk 70 Low |
+| Listed long-tail | BONK `DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263` | VERIFIED |
+
+These are live tokens and will drift. Re-check them before recording the demo.
+
+### Done
+- `backend/`: Hono + TypeScript. CoinGecko client with 30 s cache (failures never cached), `GET /api/verify`, `/api/quote`, `/api/risk`, JSON errors only.
+- 43 unit tests pass (`npm test` in `backend/`): VERIFIED, IMPOSTER, UNLISTED, each risk deduction and its boundary, stablecoin rule, baseline, quote maths, parsers on real recorded responses.
+- Ran locally against live CoinGecko: results in the demo table above.
+- App: New trade screen (token, amount, real-coin badge, naira band with 7-day range, risk card, "Data from CoinGecko").
+- Checked on the emulator against the local backend (`adb reverse tcp:8787 tcp:8787`):
+  - Official USDT: Verified, naira band with today at 15% of the 7-day range, risk 100 Low.
+  - Fake USDT: Imposter, "The real one is Es9v…wNYB", Lock disabled with "Blocked: this is not the real coin", risk 60 Medium.
+  - Unlisted long-tail token: Unlisted, risk 70 Low with two reasons, Lock disabled until "I understand" is ticked.
+- No key ships: the key value is in no repo file, no git history, no exported JS bundle and not in the debug APK. The header name `x-cg-pro-api-key` appears only in `backend/src/coingecko.ts` and the docs, never in `app/`, the bundle or the APK.
+- Solana CLI 4.4.2 and Anchor 1.2.2 installed (for Phase 2).
+
+### Not done
+- **Backend is not deployed.** It needs your Vercel login. Commands are in `backend/README.md`. Until then `app/.env` has `EXPO_PUBLIC_API_URL=http://localhost:8787`, which only works on the emulator with `adb reverse`. After deploying, set it to the Vercel URL.
+- The Lock button does nothing yet (escrow program is Phase 2). It only shows a note.
+- The app was tested on the emulator against the dev server. A release APK was not built, so the "grep the built APK" check was run on the debug APK and a fresh JS bundle export. Re-run it on the release APK in Phase 8.
+- Rate limiting is not needed until the faucet and practice routes exist (Phase 3 and 7). The cache is per server instance, so on Vercel it is best-effort.
+
+### Cuts and notes
+- Buyer address, expiry and the buyer's trust card are not on the New trade screen yet; they belong with the lock flow (Phases 3 and 4).
+- The two "Demo:" links on the New trade screen (fake USDT, unlisted token) are shortcuts so a judge can see Imposter and Unlisted without hunting for mints.
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
@@ -35,16 +96,8 @@ cd app && npx expo start --dev-client && adb reverse tcp:8081 tcp:8081
 The first native build is slow and memory hungry (this Mac has 16 GB). Close other apps first; later builds take under a minute.
 
 ## Next
-1. Prompt 1: backend (Hono) with `/api/verify`, `/api/quote`, `/api/risk`. Needs the CoinGecko docs MCP (not set up yet, see below) to confirm endpoint paths first.
-2. Install Solana CLI and Anchor before Prompt 2.
-
-## Still to set up
-| Tool | Needed for | Install |
-| --- | --- | --- |
-| Solana CLI | escrow program (Phase 2) | `sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"` |
-| Anchor (via avm) | escrow program (Phase 2) | `rustup update stable`, then `cargo +stable install --git https://github.com/solana-foundation/anchor avm --force && avm install latest && avm use latest` |
-| CoinGecko docs MCP | verifying endpoints | `claude mcp add --transport http coingecko-docs https://docs.coingecko.com/mcp` |
-| CoinGecko MCP and skills | optional | `claude mcp add --transport http coingecko https://mcp.pro-api.coingecko.com/mcp`, `npx skills add coingecko/skills -g -y` |
+1. You: deploy the backend to Vercel (`backend/README.md`) and give me the URL, or tell me to switch to Cloudflare Workers.
+2. Phase 2: Anchor escrow program in `program/` with the tests from CLAUDE.md, deploy to devnet. Needs a funded devnet wallet and `cargo build-sbf` platform tools (`cargo build-sbf --tools-version v1.58 --install-only`).
 
 ## Decisions
 - Template `expo-web3js-minimal` over `expo-web3js-wallet`: smaller, already has MWA connect and sign, and has no `react-native-webview` dependency.

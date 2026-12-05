@@ -1,0 +1,54 @@
+{
+ "data": {
+  "id": "solana_HBiHPHC6JFCE3cfCrERiFnJUVTzGErhZm9RmsTtzDJUb",
+  "type": "token",
+  "attributes": {
+   "address": "HBiHPHC6JFCE3cfCrERiFnJUVTzGErhZm9RmsTtzDJUb",
+   "name": "Tether USD",
+   "symbol": "USDT",
+   "decimals": 8,
+   "image_url": "https://assets.geckoterminal.com/nbk27g0313x5592iyoc17ebmepjl",
+   "image": {
+    "thumb": "https://assets.geckoterminal.com/ml8ra3uwiuuymqozl6z5ikn24eu3",
+    "small": "https://assets.geckoterminal.com/nvtnjp2qxj4rwz0eflfji13k2rmp",
+    "large": "https://assets.geckoterminal.com/nbk27g0313x5592iyoc17ebmepjl"
+   },
+   "banner_image_url": null,
+   "coingecko_coin_id": null,
+   "websites": [],
+   "discord_url": null,
+   "farcaster_url": null,
+   "zora_url": null,
+   "telegram_handle": null,
+   "twitter_handle": null,
+   "description": "Tether USD bridged through Mixin Computer",
+   "gt_score": 44.62337662337662,
+   "gt_score_details": {
+    "pool": 25.714,
+    "transaction": 48.0,
+    "creation": 100.0,
+    "info": 20.0,
+    "holders": 63.75
+   },
+   "gt_verified": false,
+   "categories": [],
+   "gt_category_ids": [],
+   "holders": {
+    "count": 85,
+    "distribution_percentage": {
+     "top_10": "83.7669",
+     "11_20": "0.3845",
+     "21_40": "0.1",
+     "rest": "15.7486"
+    },
+    "last_updated": "2026-12-05T15:02:16Z"
+   },
+   "mint_authority": null,
+   "freeze_authority": null,
+   "is_honeypot": "unknown",
+   "is_nsfw": false,
+   "developer_address": null,
+   "developer_holding_percentage": null
+  }
+ }
+}

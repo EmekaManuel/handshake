@@ -1,0 +1,62 @@
+// Client for the Handshake backend. All CoinGecko data comes through it; the app never talks to
+// CoinGecko directly and holds no CoinGecko key.
+
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/+$/, '')
+
+export type VerifyStatus = 'VERIFIED' | 'IMPOSTER' | 'UNLISTED'
+
+export interface VerifyResult {
+  status: VerifyStatus
+  coinId: string | null
+  name: string | null
+  symbol: string | null
+  officialMint: string | null
+  tokenName: string | null
+  tokenSymbol: string | null
+  message: string
+}
+
+export interface Quote {
+  ref: string
+  amount: number
+  priceUsd: number
+  ngnPerUsd: number
+  ngnPerToken: number
+  nairaMid: number
+  band: { pct: number; low: number; high: number }
+  sevenDay: { low: number; high: number; current: number; position: number } | null
+  source: 'CoinGecko'
+  timestamp: string
+}
+
+export interface RiskResult {
+  ref: string
+  score: number
+  level: 'Low' | 'Medium' | 'High'
+  reasons: string[]
+  missing: string[]
+  baseline: unknown
+  source: 'CoinGecko'
+  timestamp: string
+}
+
+export class ApiError extends Error {}
+
+export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+  if (!API_URL) throw new ApiError('EXPO_PUBLIC_API_URL is not set, so the app does not know where the backend is')
+  let res: Response
+  try {
+    res = await fetch(API_URL + path, { signal })
+  } catch {
+    if (signal?.aborted) throw new ApiError('Cancelled')
+    throw new ApiError('Could not reach the Handshake server. Check your connection.')
+  }
+  const body: unknown = await res.json().catch(() => null)
+  if (!res.ok) {
+    const message = (body as { error?: { message?: string } } | null)?.error?.message
+    throw new ApiError(message ?? `The server returned ${res.status}`)
+  }
+  return body as T
+}
+
+export const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/

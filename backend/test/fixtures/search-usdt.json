@@ -1,0 +1,76 @@
+{
+ "coins": [
+  {
+   "id": "tether",
+   "name": "Tether",
+   "api_symbol": "tether",
+   "symbol": "USDT",
+   "market_cap_rank": 2,
+   "thumb": "https://coin-images.coingecko.com/coins/images/325/thumb/Tether.png",
+   "large": "https://coin-images.coingecko.com/coins/images/325/large/Tether.png"
+  },
+  {
+   "id": "galaxy-usdt-quality",
+   "name": "Galaxy USDT Quality",
+   "api_symbol": "galaxy-usdt-quality",
+   "symbol": "ETH:GUSDTQ",
+   "market_cap_rank": 1075,
+   "thumb": "https://coin-images.coingecko.com/coins/images/102173705/thumb/image_%285%29.png",
+   "large": "https://coin-images.coingecko.com/coins/images/102173705/large/image_%285%29.png"
+  },
+  {
+   "id": "evausdt",
+   "name": "evaUSDT",
+   "api_symbol": "evausdt",
+   "symbol": "EVAUSDT",
+   "market_cap_rank": 2055,
+   "thumb": "https://coin-images.coingecko.com/coins/images/102173286/thumb/token-usdt.png",
+   "large": "https://coin-images.coingecko.com/coins/images/102173286/large/token-usdt.png"
+  },
+  {
+   "id": "usdtez",
+   "name": "USDtez",
+   "api_symbol": "usdtez",
+   "symbol": "USDTZ",
+   "market_cap_rank": 4321,
+   "thumb": "https://coin-images.coingecko.com/coins/images/19467/thumb/usdtz.png",
+   "large": "https://coin-images.coingecko.com/coins/images/19467/large/usdtz.png"
+  },
+  {
+   "id": "aquabank-btether",
+   "name": "Aquabank bTether",
+   "api_symbol": "aquabank-btether",
+   "symbol": "BUSDT",
+   "market_cap_rank": 5031,
+   "thumb": "https://coin-images.coingecko.com/coins/images/102173605/thumb/busdt.png",
+   "large": "https://coin-images.coingecko.com/coins/images/102173605/large/busdt.png"
+  },
+  {
+   "id": "fxarbusdtry",
+   "name": "FXArbUSDTRY",
+   "api_symbol": "fxarbusdtry",
+   "symbol": "FXARBUSDTRY",
+   "market_cap_rank": 5174,
+   "thumb": "https://coin-images.coingecko.com/coins/images/102173636/thumb/BMMF.png",
+   "large": "https://coin-images.coingecko.com/coins/images/102173636/large/BMMF.png"
+  },
+  {
+   "id": "usdtb",
+   "name": "USDtb",
+   "api_symbol": "usdtb",
+   "symbol": "USDTB",
+   "market_cap_rank": null,
+   "thumb": "https://coin-images.coingecko.com/coins/images/52804/thumb/76357aa8-4ef7-446c-bad3-a3f944eeec7a.jpeg",
+   "large": "https://coin-images.coingecko.com/coins/images/52804/large/76357aa8-4ef7-446c-bad3-a3f944eeec7a.jpeg"
+  },
+  {
+   "id": "usdt0",
+   "name": "USDT0",
+   "api_symbol": "usdt0",
+   "symbol": "USDT0",
+   "market_cap_rank": null,
+   "thumb": "https://coin-images.coingecko.com/coins/images/53705/thumb/usdt0.jpg",
+   "large": "https://coin-images.coingecko.com/coins/images/53705/large/usdt0.jpg"
+  }
+ ]
+}
