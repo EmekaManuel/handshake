@@ -82,33 +82,36 @@ These are live tokens and will drift. Re-check them before recording the demo.
 - Buyer address, expiry and the buyer's trust card are not on the New trade screen yet; they belong with the lock flow (Phases 3 and 4).
 - The two "Demo:" links on the New trade screen (fake USDT, unlisted token) are shortcuts so a judge can see Imposter and Unlisted without hunting for mints.
 
-## Phase 2: escrow program (Mon 7 Dec) - built and tested locally, NOT yet deployed to devnet
+## Phase 2: escrow program (Mon 7 Dec) - DONE
 
 ### Done
 - Anchor 1.2.2 workspace in `program/`: `Trade` PDA, vault PDA, `lock` / `release` / `cancel` / `reclaim`, events `Locked` / `Released` / `Cancelled` / `Reclaimed`, errors `NotSeller`, `NotBuyer`, `NotExpired`, `InvalidAmount`, `InvalidExpiry`. Uses `token_interface`.
 - Payouts move the vault's actual balance (not `trade.amount`), so a transfer-fee mint can't leave tokens stuck. Not tested with a Token-2022 mint.
 - 15 tests pass on a local `solana-test-validator` (`anchor test --validator legacy` in `program/`, about 5 minutes because reclaim waits out a real 300 s expiry).
 - `scripts/mint-test-token.ts` and `scripts/fund.ts`, run twice each against a local validator: idempotent, secrets written only to `backend/.env`.
+- Deployed to devnet on 5 Dec 2026 (IDL published too).
+- The same 15 tests pass against the program deployed on devnet (`anchor test --skip-build --skip-deploy --skip-local-validator --provider.cluster devnet`).
+- hUSDT created on devnet; faucet funded with 3 SOL and 1,000,000 hUSDT, bot with 1 SOL and 10,000 hUSDT (balances confirmed over RPC). Deployer has 5.7 SOL left.
 
 ### Addresses
 | What | Address |
 | --- | --- |
 | Program ID | `EtzXrKhNYeXKkp31RBJZ91GzGzfGocDjo4p9UjUDx8Nh` |
 | Deployer / upgrade authority | `HfdrAqwotb2Je1Qh1N2DKNZpg7T3YXcaJSW4p1QMjfVr` |
-| hUSDT mint (not yet created on devnet) | `HPuFNXzPQYiRZK7ty6oC8Q6XfcwXP7Za7CqyYSJwcADX` |
+| hUSDT mint (devnet) | `HPuFNXzPQYiRZK7ty6oC8Q6XfcwXP7Za7CqyYSJwcADX` |
 | Faucet wallet | `AQtAiEHK5etmNigaB1PbsL2xgJEWMiNUvXaK65nTigrr` |
 | Bot wallet | `2EWR1bN3pXTRrwHb2UqtNoaDTR43jkigMSWCq83wWmNX` |
 
 Keys live in `~/.config/solana/handshake-*.json` (outside the repo) and, for the program, also `program/target/deploy/` (git-ignored). Back them up: losing the deployer key means the program can't be upgraded.
 
-### Blocked
-- Devnet deploy: the CLI airdrop is rate-limited. Fund the deployer with about 8 devnet SOL at https://faucet.solana.com, then:
+### Redeploy and re-run
 ```bash
 export PATH="$HOME/.cargo/bin:$HOME/.local/share/solana/install/active_release/bin:$PATH"
-cd program && anchor deploy --provider.cluster devnet
-anchor test --skip-build --skip-deploy --provider.cluster devnet     # same tests against the deployed program
-cd ../scripts && npm run mint-test-token && npm run fund
+cd program && anchor build && anchor program deploy --provider.cluster devnet
+anchor test --skip-build --skip-deploy --skip-local-validator --provider.cluster devnet
+cd ../scripts && npm run mint-test-token && npm run fund      # idempotent, tops up only
 ```
+The public devnet RPC returns 429s under load; the scripts and tests retried through them. A dedicated devnet RPC URL in `SOLANA_RPC_URL` and `EXPO_PUBLIC_RPC_URL` would make the demo steadier.
 
 ## Dev commands
 ```bash
@@ -124,10 +127,8 @@ cd app && npx expo start --dev-client && adb reverse tcp:8081 tcp:8081
 The first native build is slow and memory hungry (this Mac has 16 GB). Close other apps first; later builds take under a minute.
 
 ## Next
-1. You: fund the deployer with devnet SOL (see Phase 2 "Blocked").
-2. Deploy, run the tests against devnet, run both scripts.
-3. You: deploy the backend to Vercel (`backend/README.md`) and give me the URL.
-4. Phase 3: wire the app to the program (copy the IDL, lock via MWA, faucet button, trade list, cancel and reclaim).
+1. Phase 3: wire the app to the program (copy the IDL, lock via MWA, faucet button and `POST /api/faucet`, trade list, cancel and reclaim).
+2. You: deploy the backend to Vercel (`backend/README.md`) and give me the URL. Also set `BOT_SECRET_KEY`, `FAUCET_SECRET_KEY`, `SOLANA_RPC_URL`, `PROGRAM_ID` and `TEST_MINT` there before the faucet is used.
 
 ## Decisions
 - Template `expo-web3js-minimal` over `expo-web3js-wallet`: smaller, already has MWA connect and sign, and has no `react-native-webview` dependency.

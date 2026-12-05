@@ -70,7 +70,7 @@ describe("handshake_escrow", () => {
     const vault = vaultPda(trade);
     const sig = await program.methods
       .lock(new BN(id), new BN(amount), new BN(expirySecs))
-      .accounts({
+      .accountsPartial({
         seller: seller.publicKey,
         buyer: buyer.publicKey,
         mint,
@@ -88,7 +88,7 @@ describe("handshake_escrow", () => {
   const release = (trade: PublicKey, vault: PublicKey, signer: Keypair) =>
     program.methods
       .release()
-      .accounts({
+      .accountsPartial({
         seller: signer.publicKey,
         buyer: buyer.publicKey,
         mint,
@@ -105,7 +105,7 @@ describe("handshake_escrow", () => {
   const cancel = (trade: PublicKey, vault: PublicKey, signer: Keypair) =>
     program.methods
       .cancel()
-      .accounts({
+      .accountsPartial({
         buyer: signer.publicKey,
         seller: seller.publicKey,
         mint,
@@ -122,7 +122,7 @@ describe("handshake_escrow", () => {
   const reclaim = (trade: PublicKey, vault: PublicKey, signer: Keypair) =>
     program.methods
       .reclaim()
-      .accounts({
+      .accountsPartial({
         seller: signer.publicKey,
         mint,
         trade,
