@@ -21,6 +21,8 @@ import { Outcome, Trade, buildCancel, buildReclaim } from '@/features/escrow/esc
 import { nextStep } from '@/features/escrow/requote'
 import { useSendInstructions } from '@/features/escrow/use-send-instructions'
 import { TradeTerms, useRefreshChain, useTrade } from '@/features/escrow/use-trades'
+import { BuyerRelease } from '@/features/release/buyer-release'
+import { SellerRelease } from '@/features/release/seller-release'
 import { TrustCard } from '@/features/trade/trust-card'
 import { tradeTokens, useCurrentQuote, useParty, useRequote } from '@/features/trade/use-requote'
 import { AccountSwitcher } from '@/features/wallet/account-switcher'
@@ -38,7 +40,7 @@ const statusLooks: Record<Status, { label: string; tone: Tone; note: string }> =
   expired: {
     label: 'Expired',
     tone: 'caution',
-    note: 'The time ran out. The tokens stay in escrow until reclaimed or cancelled.',
+    note: 'The time ran out. The tokens stay in escrow until released, reclaimed or cancelled.',
   },
   released: { label: 'Released', tone: 'neutral', note: 'The tokens went to the buyer.' },
   cancelled: { label: 'Cancelled', tone: 'neutral', note: 'The buyer cancelled. The tokens went back to the seller.' },
@@ -77,7 +79,13 @@ export function TradeRoomScreen({ address, showInvite }: { address: string; show
     <Screen
       actions={
         trade.data ? (
-          <Actions expired={status === 'expired'} quote={quote} terms={terms.data} trade={trade.data} />
+          <Actions
+            alarming={!!history.data?.some((e) => !e.clearedAt)}
+            expired={status === 'expired'}
+            quote={quote}
+            terms={terms.data}
+            trade={trade.data}
+          />
         ) : null
       }
       right={badge ? <Badge dot label={badge.label} pulse={badge.live} tone={badge.tone} /> : null}
@@ -219,11 +227,13 @@ function Actions({
   terms,
   quote,
   expired,
+  alarming,
 }: {
   trade: Trade
   terms: TradeTerms | undefined
   quote: ReturnType<typeof useCurrentQuote>
   expired: boolean
+  alarming: boolean
 }) {
   const { account, connection } = useMobileWallet()
   const party = useParty(trade)
@@ -255,6 +265,7 @@ function Actions({
   // The seller can offer a new price at any time; the buyer's turn is to accept one.
   const offering = step?.kind === 'offer' && party === 'seller'
   const error = requote.error ?? action.error
+  const handshake = { alarming, terms, trade }
 
   return (
     <>
@@ -268,6 +279,22 @@ function Actions({
           title={`Accept new price ${total(step.rate)}`}
         />
       ) : null}
+      {/* Release stays possible after expiry: the program allows it until the seller reclaims. */}
+      {party === 'buyer' ? (
+        <BuyerRelease {...handshake} variant={step?.kind === 'accept' || expired ? 'secondary' : 'primary'} />
+      ) : (
+        <>
+          {expired ? (
+            <Button
+              disabled={busy}
+              loading={action.isPending}
+              onPress={() => action.mutate('reclaim')}
+              title={amount === null ? 'Reclaim tokens' : `Reclaim ${tokens(amount)} ${TEST_TOKEN_SYMBOL}`}
+            />
+          ) : null}
+          <SellerRelease {...handshake} variant={step?.kind === 'accept' || expired ? 'secondary' : 'primary'} />
+        </>
+      )}
       {offering ? (
         <Button
           disabled={busy}
@@ -286,14 +313,7 @@ function Actions({
           title="Cancel trade"
           variant="secondary"
         />
-      ) : expired ? (
-        <Button
-          disabled={busy}
-          loading={action.isPending}
-          onPress={() => action.mutate('reclaim')}
-          title={amount === null ? 'Reclaim tokens' : `Reclaim ${tokens(amount)} ${TEST_TOKEN_SYMBOL}`}
-        />
-      ) : (
+      ) : expired ? null : (
         <Button
           disabled
           onPress={() => {}}

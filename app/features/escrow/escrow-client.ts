@@ -75,6 +75,27 @@ export async function buildLock(args: {
   return { trade, instructions: [lock, createMemoInstruction(encodeTradeMemo(args.memo), [args.seller])] }
 }
 
+/** The seller hands the escrow to the buyer, creating the buyer's token account if they have none. */
+export async function buildRelease(connection: Connection, t: Trade): Promise<TransactionInstruction> {
+  const trade = new PublicKey(t.address)
+  const buyer = new PublicKey(t.buyer)
+  const mint = new PublicKey(t.mint)
+  return getProgram(connection)
+    .methods.release()
+    .accountsPartial({
+      seller: new PublicKey(t.seller),
+      buyer,
+      mint,
+      trade,
+      vault: vaultPda(trade),
+      buyerToken: getAssociatedTokenAddressSync(mint, buyer),
+      tokenProgram: TOKEN_PROGRAM_ID,
+      associatedTokenProgram: ASSOCIATED_TOKEN_PROGRAM_ID,
+      systemProgram: SystemProgram.programId,
+    })
+    .instruction()
+}
+
 export async function buildCancel(connection: Connection, t: Trade): Promise<TransactionInstruction> {
   const trade = new PublicKey(t.address)
   const seller = new PublicKey(t.seller)

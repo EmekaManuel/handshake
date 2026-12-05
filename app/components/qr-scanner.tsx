@@ -1,6 +1,6 @@
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import { useEffect, useRef } from 'react'
-import { Modal, View } from 'react-native'
+import { Linking, Modal, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Button } from '@/components/ds/button'
 import { T } from '@/components/ds/text'
@@ -10,11 +10,14 @@ import { radius, space, useTheme } from '@/theme'
 export function QrScanner({
   visible,
   title,
+  deniedHint = 'Allow the camera to scan. You can also paste the address instead.',
   onScanned,
   onClose,
 }: {
   visible: boolean
   title: string
+  /** What to say when there is no camera permission. */
+  deniedHint?: string
   onScanned: (data: string) => void
   onClose: () => void
 }) {
@@ -46,9 +49,14 @@ export function QrScanner({
               style={{ flex: 1 }}
             />
           ) : (
-            <T center color="ink-muted">
-              Allow the camera to scan. You can also paste the address instead.
-            </T>
+            <View style={{ gap: space[3] }}>
+              <T center color="ink-muted">
+                {deniedHint}
+              </T>
+              {permission && !permission.canAskAgain ? (
+                <Button onPress={() => void Linking.openSettings()} size="md" title="Open settings" variant="ghost" />
+              ) : null}
+            </View>
           )}
         </View>
         <Button onPress={onClose} title="Close camera" variant="secondary" />
