@@ -133,7 +133,7 @@ A trade locked from the app on devnet shows on the other wallet, and cancel and 
 
 Screenshots: `docs/phase3-*.png`. Backend: 50 tests pass, and `POST /api/faucet` was run against devnet. A scan found no CoinGecko, bot or faucet secret in the repo, git history, JS bundle or debug APK.
 
-**Not verified:** reading a real QR code with the camera (the emulator camera shows a virtual room). Pasting the address is what was tested.
+**Not verified:** reading a real QR code with the camera (the emulator camera shows a virtual room). Pasting the address is what was tested. (In Phase 6 the scanner read an address code through the virtual camera.)
 
 ### Built
 - `POST /api/faucet {address}`: 0.05 devnet SOL + 100 hUSDT. Once per address per day, plus 30 claims per hour overall. A failed send does not use up the claim. It refuses to run against mainnet.
@@ -234,6 +234,46 @@ Audio was confirmed from Android's audio and notification logs, not by ear. Scre
 ## Fix: risk score with no data (5 Dec 2026)
 `/api/risk` returned 100 (Low) for an address CoinGecko knows nothing about. **Differs from CLAUDE.md:** when none of the checks can run it now returns `score: null`, `level: "Unknown"`. Checked against the local backend and on the emulator (the card shows "Not fully checked" with no score). Backend: 93 tests pass.
 
+## Phase 6: release handshake: DONE (5 Dec 2026)
+
+Tokens moved to the buyer after the seller's camera read the buyer's signed code and every check passed. Every bad-payload test is refused.
+
+### Run on the emulator (debug build, devnet, Fake Wallet)
+The "camera" is the emulator's virtual scene: a screenshot of the buyer's QR was placed on its wall and read through the real scanner.
+
+| Check | Result |
+| --- | --- |
+| Buyer, "Show release QR" | one wallet request to sign 3 messages; QR with countdown |
+| 90 s later | the code on screen changed by itself, with no wallet request |
+| Seller scans a code forged for this trade with another key | only "Signed by the buyer's wallet" fails; Release disabled |
+| Seller scans the buyer's code | all six checks pass; Release enabled with a countdown |
+| Same code left on screen past 120 s | "Made in the last 2 minutes" fails; Release disabled again |
+| Seller scans the second (rotated) code and releases | transaction confirmed; buyer 100 → 125 hUSDT; both sides show Released |
+| A separate seller (script with its own key) releases while the buyer's code is on screen | the code screen closes and the room shows Released |
+| Buyer declines in the wallet | plain message, "Sign a new code" |
+| Expired trade | seller sees Reclaim, with Scan to release below; reclaim worked |
+| Clean reinstall: "Not now" on notifications, connect (one account), sign test message, force-stop, reopen | pass |
+
+22 app tests pass (14 for the release code: valid, wrong signer, wrong trade, expired, tampered signature, redated, closed trade, malformed text, rotation). Screenshots: `docs/phase6-*.png`. A scan found no CoinGecko, bot or faucet secret in the repo, git history, a fresh JS bundle or the debug APK.
+
+**Not verified:** two physical phones with a real camera; any wallet other than Fake Wallet; a release APK.
+
+### Built
+- `app/features/release/release-qr.ts`: the message, the payload and every check, with no React Native imports.
+- Buyer: signs through `signMessages`, shows the QR. Seller: scanner, a checklist naming whichever check failed, then Release.
+- `buildRelease` in `app/features/escrow/escrow-client.ts`.
+
+### Decisions
+- **One wallet approval signs three codes**, dated 90 s apart, so the wallet doesn't reopen at every refresh. They stay in memory and each is shown only in its turn. After about 4.5 minutes the buyer signs again.
+- A code is accepted when its time is within 120 s of the seller's clock, either way. Phones whose clocks differ by more than that will refuse each other.
+- The checks run again, against a fresh read of the chain, at the moment Release is pressed.
+- **The check lives in the seller's app.** The program never sees the QR: `release` needs only the seller's signature, and can only pay the trade's buyer.
+- Release is still offered after expiry, because the program allows it until the seller reclaims.
+- **Cut:** the design asks for raised screen brightness while the code shows. That needs another native module, so it was left out.
+
+### Found while testing
+The first build of the seller screen crashed on opening the trade room: the React Compiler reads `scan.data!.text` inside a handler while rendering. Avoid non-null assertions on possibly missing values in handlers.
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
@@ -246,11 +286,15 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 cd app && npx expo start --dev-client && adb reverse tcp:8081 tcp:8081
 cd app && npm test                            # app unit tests
 cd app && npx expo prebuild -p android        # after changing app.json plugins, icons or sounds
+# Let the emulator camera "see" a QR: put a screenshot of it on the virtual wall, open a scanner,
+# then walk the camera there (once). If it reads the previous picture, scan again.
+adb emu virtualscene-image wall /absolute/path/to/qr.png
+adb emu automation play $ANDROID_HOME/emulator/resources/macros/Walk_to_image_room
 ```
 The first native build is slow and memory hungry (this Mac has 16 GB). Close other apps first; later builds take under a minute.
 
 ## Next
-1. Phase 6: release QR (buyer signs, seller scans and releases).
+1. Phase 7: practice bot and rug replay. The bot must run the same checks as `app/features/release/release-qr.ts`, and you need to pick a pool to record.
 2. You: deploy the backend to Vercel (`backend/README.md`) and give me the URL. Also set `BOT_SECRET_KEY`, `FAUCET_SECRET_KEY`, `SOLANA_RPC_URL`, `PROGRAM_ID` and `TEST_MINT` there before the faucet is used.
 
 ## Decisions
