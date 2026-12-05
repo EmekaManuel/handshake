@@ -1,8 +1,11 @@
 import { Hono } from 'hono'
 import { CgError } from './coingecko'
 import { REFERENCE_COIN_ID, STABLE_MINTS } from './constants'
+import { FAUCET_HUSDT, FAUCET_SOL, type Faucet } from './faucet'
+import { createLimiter } from './limiter'
 import { computeQuote } from './quote'
 import { buildBaseline, scoreRisk } from './risk'
+import { isWalletAddress } from './solana'
 import type { CoinGecko } from './types'
 import { verifyMint } from './verify'
 
@@ -10,7 +13,7 @@ const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 
 class HttpError extends Error {
   constructor(
-    public readonly status: 400 | 404 | 502 | 503 | 504,
+    public readonly status: 400 | 404 | 429 | 502 | 503 | 504,
     public readonly code: string,
     message: string,
   ) {
@@ -23,9 +26,18 @@ function requireMint(value: string | undefined): string {
   return value
 }
 
+export interface AppDeps {
+  /** Absent when the faucet wallet isn't configured. */
+  faucet?: Faucet
+  now?: () => number
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
 /** Builds the API around a CoinGecko client, so tests and different runtimes can supply their own. */
-export function createApp(cg: CoinGecko): Hono {
+export function createApp(cg: CoinGecko, deps: AppDeps = {}): Hono {
   const app = new Hono()
+  const faucetLimit = createLimiter({ perKeyWindowMs: DAY_MS, totalMax: 30, totalWindowMs: 60 * 60 * 1000, now: deps.now })
 
   app.get('/api/health', (c) => c.json({ ok: true, source: 'CoinGecko' }))
 
@@ -67,6 +79,30 @@ export function createApp(cg: CoinGecko): Hono {
       source: 'CoinGecko',
       timestamp: now.toISOString(),
     })
+  })
+
+  app.post('/api/faucet', async (c) => {
+    if (!deps.faucet) throw new HttpError(503, 'NOT_CONFIGURED', 'The test faucet is not set up on this server')
+    const body = (await c.req.json().catch(() => null)) as { address?: unknown } | null
+    const address = body?.address
+    if (!isWalletAddress(address)) throw new HttpError(400, 'BAD_ADDRESS', 'address must be a Solana wallet address')
+
+    const claim = faucetLimit.take(address)
+    if (!claim.ok) {
+      const message =
+        claim.reason === 'key'
+          ? `This wallet already got test funds today. Try again in ${Math.ceil(claim.retryAfterSec / 3600)} h.`
+          : 'The faucet is busy. Try again in a few minutes.'
+      throw new HttpError(429, 'RATE_LIMITED', message)
+    }
+    try {
+      const { signature, confirmed } = await deps.faucet.send(address)
+      return c.json({ signature, confirmed, sol: FAUCET_SOL, husdt: FAUCET_HUSDT })
+    } catch (error) {
+      claim.release()
+      console.error('faucet failed', error instanceof Error ? error.message : 'unknown')
+      throw new HttpError(502, 'FAUCET_FAILED', 'The faucet transaction failed. Please try again.')
+    }
   })
 
   app.notFound((c) => c.json({ error: { code: 'NOT_FOUND', message: 'No such route' } }, 404))

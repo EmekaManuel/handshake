@@ -113,6 +113,39 @@ cd ../scripts && npm run mint-test-token && npm run fund      # idempotent, tops
 ```
 The public devnet RPC returns 429s under load; the scripts and tests retried through them. A dedicated devnet RPC URL in `SOLANA_RPC_URL` and `EXPO_PUBLIC_RPC_URL` would make the demo steadier.
 
+## Phase 3: DONE (5 Dec 2026)
+
+A trade locked from the app on devnet shows on the other wallet, and cancel and reclaim both work.
+
+### Run on the emulator (debug build, fresh install, Fake Wallet "Authorize x3", devnet)
+| Check | Result |
+| --- | --- |
+| Install → connect → sign test message | pass |
+| "Get test funds" on two accounts | 0.05 SOL + 100 hUSDT each |
+| Account 1 locks 25 hUSDT (30 min) for account 2 | Locked, trade room with countdown and invite QR |
+| Account 2 Home | lists "Buying 25 hUSDT" |
+| Account 2 cancels | Cancelled, tokens back to the seller |
+| Account 1 locks again (5 min) and waits | Reclaim disabled until expiry, then Expired |
+| Account 1 reclaims | Reclaimed, seller back to 100 hUSDT |
+| `handshake://trade/<pda>` deep link | opens the trade room |
+| Fake USDT on the rebuilt New trade screen | Imposter, Lock blocked |
+| "Scan the buyer's QR" | asks for the camera, shows the preview |
+
+Screenshots: `docs/phase3-*.png`. Backend: 50 tests pass, and `POST /api/faucet` was run against devnet. A scan found no CoinGecko, bot or faucet secret in the repo, git history, JS bundle or debug APK.
+
+**Not verified:** reading a real QR code with the camera (the emulator camera shows a virtual room). Pasting the address is what was tested.
+
+### Built
+- `POST /api/faucet {address}`: 0.05 devnet SOL + 100 hUSDT. Once per address per day, plus 30 claims per hour overall. A failed send does not use up the claim. It refuses to run against mainnet.
+- App: Home (balances, "Get test funds", my address QR, my open trades), New trade (buyer by paste or QR, expiry 5 min to 24 h, Lock), Trade room (status, countdown, amount, counterparty, agreed rate, real-coin badge, invite QR and share, buyer Cancel, seller Reclaim).
+- Account switcher, shown when the wallet authorizes more than one account, so one phone can play both sides.
+- On lock the seller's phone saves the `/api/risk` baseline in AsyncStorage under the trade PDA.
+
+### Decisions
+- Anchor client: `@anchor-lang/core` 1.2.2, the current name of `@coral-xyz/anchor`. Codama was not needed. It took two fixes: a `Buffer.subarray` patch for Hermes (`app/polyfill.js`) and a Metro stub for the `fs` import in that package (`app/metro.config.js`).
+- The program stores no reference token or rate, so both go in an SPL Memo in the lock transaction: `handshake:v1;ref=<mint>;ngn=<rate>`. Both phones read it from the trade's first transaction. The program is unchanged. The memo is the seller's statement: nothing on chain checks the rate against CoinGecko.
+- The agreed rate is the one on screen when Lock is pressed; the quote refreshes every 30 s.
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
@@ -127,7 +160,7 @@ cd app && npx expo start --dev-client && adb reverse tcp:8081 tcp:8081
 The first native build is slow and memory hungry (this Mac has 16 GB). Close other apps first; later builds take under a minute.
 
 ## Next
-1. Phase 3: wire the app to the program (copy the IDL, lock via MWA, faucet button and `POST /api/faucet`, trade list, cancel and reclaim).
+1. Phase 4: `POST /api/watch`, the live watchdog panel, alarm history, `GET /api/wallet` and the trust card (New trade and Trade room).
 2. You: deploy the backend to Vercel (`backend/README.md`) and give me the URL. Also set `BOT_SECRET_KEY`, `FAUCET_SECRET_KEY`, `SOLANA_RPC_URL`, `PROGRAM_ID` and `TEST_MINT` there before the faucet is used.
 
 ## Decisions
@@ -136,3 +169,10 @@ The first native build is slow and memory hungry (this Mac has 16 GB). Close oth
 
 ## Known issues
 - `AppConfig.uri` is still the template's `https://example.com` (used by the Sign In button).
+- The backend is not deployed. The app talks to a local server through `adb reverse tcp:8787 tcp:8787`.
+- Faucet limits live in memory, so they reset on restart and are per instance on serverless hosting. Keep the faucet wallet's balance small, or add a shared store before judging.
+- Phase 4 must decide how the buyer gets a baseline: only the seller's phone saves one at lock.
+- The memo lookup reads at most 1000 signatures for a trade address.
+- The template's wallet tools (Sign In, Send Transaction and so on) are still at the bottom of Home.
+- No release APK yet, and nothing has run on a physical phone.
+- Emulator only: if Gboard opens its stylus tutorial, run `adb shell settings put secure stylus_handwriting_enabled 0`.

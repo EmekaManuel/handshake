@@ -17,6 +17,8 @@ export function useTradeChecks(mint: string | null, amount: number | null) {
     queryFn: ({ signal }) => apiGet<Quote>(`/api/quote?ref=${mint}&amount=${amount}`, signal),
     enabled: !!mint && amount !== null,
     staleTime: STALE_MS,
+    // The rate on screen is the rate that gets agreed at lock, so it must not go stale.
+    refetchInterval: STALE_MS,
     retry: 1,
   })
   const risk = useQuery({

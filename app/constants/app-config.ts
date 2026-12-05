@@ -8,7 +8,7 @@ export class AppConfig {
     {
       id: 'solana:devnet',
       label: 'Devnet',
-      url: clusterApiUrl('devnet'),
+      url: process.env.EXPO_PUBLIC_RPC_URL || clusterApiUrl('devnet'),
     },
   ]
 }

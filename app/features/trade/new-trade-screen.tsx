@@ -1,52 +1,122 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native'
+import { PublicKey } from '@solana/web3.js'
+import { useMutation } from '@tanstack/react-query'
+import { useMobileWallet } from '@wallet-ui/react-native-web3js'
+import { useRouter } from 'expo-router'
+import { useEffect, useState } from 'react'
+import { ScrollView, Switch, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { CoingeckoAttribution } from '@/components/coingecko-attribution'
+import { QrScanner } from '@/components/qr-scanner'
+import { Card, Chip, PrimaryButton, TextLink, colors, inputStyle } from '@/components/ui'
+import { VerifyBadge } from '@/components/verify-badge'
+import { AccountFeatureConnect } from '@/features/account/account-feature-connect'
+import { toBaseUnits } from '@/features/escrow/amounts'
+import { TEST_MINT, TEST_TOKEN_DECIMALS, TEST_TOKEN_SYMBOL } from '@/features/escrow/config'
+import { buildLock } from '@/features/escrow/escrow-client'
+import { saveTradeRecord } from '@/features/escrow/trade-records'
+import { useSendInstructions } from '@/features/escrow/use-send-instructions'
+import { useRefreshChain } from '@/features/escrow/use-trades'
+import { QuoteCard, RiskCard } from '@/features/trade/check-cards'
 import { useTradeChecks } from '@/features/trade/use-trade-checks'
-import { MINT_RE, Quote, RiskResult, VerifyResult } from '@/utils/api'
+import { MINT_RE } from '@/utils/api'
+import { short } from '@/utils/format'
+import { parseWalletAddress } from '@/utils/solana-address'
 
 const USDT_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
 // Demo shortcuts: a real mainnet look-alike (symbol USDT, wrong mint) and a young, unlisted long-tail token.
 const FAKE_USDT = 'HBiHPHC6JFCE3cfCrERiFnJUVTzGErhZm9RmsTtzDJUb'
 const LONG_TAIL = '4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump'
 
-const GREEN = '#1b6b30'
-const RED = '#b3261e'
-const AMBER = '#8a5a00'
-
-const grouped = (n: number, digits = 0) => n.toFixed(digits).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-const naira = (n: number) => `₦${grouped(n)}`
+// The program allows 5 minutes to 24 hours.
+const EXPIRIES = [
+  { label: '5 min', secs: 300 },
+  { label: '30 min', secs: 1800 },
+  { label: '1 hour', secs: 3600 },
+  { label: '24 hours', secs: 86_400 },
+]
 
 export function NewTradeScreen() {
+  const router = useRouter()
+  const { account, connection } = useMobileWallet()
+  const send = useSendInstructions()
+  const refresh = useRefreshChain()
+
   const [source, setSource] = useState<'usdt' | 'custom'>('usdt')
   const [pasted, setPasted] = useState('')
-  const [amountText, setAmountText] = useState('100')
+  const [amountText, setAmountText] = useState('25')
+  const [buyerText, setBuyerText] = useState('')
+  const [scanning, setScanning] = useState(false)
+  const [expirySecs, setExpirySecs] = useState(1800)
   const [understood, setUnderstood] = useState(false)
-  const [lockNote, setLockNote] = useState<string | null>(null)
+  const [sentTrade, setSentTrade] = useState<string | null>(null)
 
   const mint = source === 'usdt' ? USDT_MINT : pasted.trim()
   const validMint = MINT_RE.test(mint) ? mint : null
-  const amountNum = Number(amountText)
-  const validAmount = Number.isFinite(amountNum) && amountNum > 0 ? amountNum : null
+  const units = toBaseUnits(amountText, TEST_TOKEN_DECIMALS)
+  const amount = units === null ? null : Number(amountText)
+  const buyer = parseWalletAddress(buyerText)
+  const seller = account?.address.toBase58()
 
-  const { verify, quote, risk } = useTradeChecks(validMint, validAmount)
+  const { verify, quote, risk } = useTradeChecks(validMint, amount)
 
   // A new token means a fresh decision about the "I understand" tick.
-  useEffect(() => {
-    setUnderstood(false)
-    setLockNote(null)
-  }, [validMint])
+  useEffect(() => setUnderstood(false), [validMint])
 
   const status = verify.data?.status
-  const lockDisabledReason = useMemo(() => {
+  const blocked = lockBlocker()
+
+  function lockBlocker(): string | null {
     if (!validMint) return 'Choose a token'
-    if (!validAmount) return 'Enter an amount'
+    if (units === null) return 'Enter an amount'
     if (verify.isPending) return 'Checking the token…'
-    if (verify.isError || !status) return 'Could not check the token'
+    if (!status) return 'Could not check the token'
     if (status === 'IMPOSTER') return 'Blocked: this is not the real coin'
     if (status === 'UNLISTED' && !understood) return 'Tick "I understand" to continue'
+    if (quote.isPending) return 'Getting the naira rate…'
+    if (!quote.data) return 'No naira rate, so there is nothing to agree on'
+    if (risk.isPending) return 'Scoring the risk…'
+    if (!risk.data) return 'No risk score, so the deal cannot be watched'
+    if (!seller) return 'Connect your wallet'
+    if (!buyer) return 'Add the buyer’s wallet address'
+    if (buyer === seller) return 'The buyer must be a different wallet from yours'
     return null
-  }, [validMint, validAmount, verify.isPending, verify.isError, status, understood])
+  }
+
+  const lock = useMutation({
+    mutationFn: async () => {
+      if (blocked || !seller || !buyer || !validMint || units === null || !quote.data)
+        throw new Error(blocked ?? 'Not ready')
+      const agreedNgnPerToken = quote.data.ngnPerToken
+      // The watchdog compares against the token as it is at the moment of locking.
+      const fresh = await risk.refetch({ throwOnError: true })
+      const baseline = fresh.data!.baseline
+      const { trade, instructions } = await buildLock({
+        connection,
+        seller: new PublicKey(seller),
+        buyer: new PublicKey(buyer),
+        mint: new PublicKey(TEST_MINT),
+        amount: units,
+        expirySecs,
+        memo: { ref: validMint, ngnPerToken: agreedNgnPerToken },
+      })
+      const address = trade.toBase58()
+      await send(instructions, async (signature) => {
+        setSentTrade(address)
+        await saveTradeRecord({
+          trade: address,
+          ref: validMint,
+          agreedNgnPerToken,
+          baseline,
+          lockSignature: signature,
+          savedAt: new Date().toISOString(),
+        })
+      })
+      return address
+    },
+    onMutate: () => setSentTrade(null),
+    onSuccess: (address) => router.replace({ pathname: '/trade/[pda]', params: { pda: address, invite: '1' } }),
+    onSettled: () => void refresh(),
+  })
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
@@ -67,17 +137,21 @@ export function NewTradeScreen() {
                 value={pasted}
               />
               {pasted.length > 0 && !validMint ? (
-                <Text style={{ color: RED }}>That is not a valid Solana address</Text>
+                <Text style={{ color: colors.red }}>That is not a valid Solana address</Text>
               ) : null}
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                <Text style={{ color: '#5f6368' }}>Demo:</Text>
-                <DemoLink label="fake USDT" onPress={() => setPasted(FAKE_USDT)} />
-                <DemoLink label="unlisted long-tail token" onPress={() => setPasted(LONG_TAIL)} />
+                <Text style={{ color: colors.grey }}>Demo:</Text>
+                <TextLink label="fake USDT" onPress={() => setPasted(FAKE_USDT)} />
+                <TextLink label="unlisted long-tail token" onPress={() => setPasted(LONG_TAIL)} />
               </View>
             </>
           ) : null}
           <Text style={{ fontWeight: '600', marginTop: 4 }}>Amount (tokens)</Text>
           <TextInput inputMode="decimal" onChangeText={setAmountText} style={inputStyle} value={amountText} />
+          <Text style={{ color: colors.grey }}>
+            Devnet demo: the escrow locks test {TEST_TOKEN_SYMBOL}. The token chosen above is the real mainnet token
+            that CoinGecko checks and prices.
+          </Text>
         </Card>
 
         {validMint ? (
@@ -97,192 +171,64 @@ export function NewTradeScreen() {
           </View>
         ) : null}
 
-        <Pressable
-          accessibilityState={{ disabled: !!lockDisabledReason }}
-          disabled={!!lockDisabledReason}
-          onPress={() =>
-            setLockNote('Escrow locking arrives with the on-chain program (next phase). Nothing was locked.')
-          }
-          style={{
-            alignItems: 'center',
-            backgroundColor: lockDisabledReason ? '#c8c8c8' : '#2196f3',
-            borderRadius: 4,
-            padding: 14,
-          }}
-        >
-          <Text style={{ color: lockDisabledReason ? '#6b6b6b' : '#fff', fontWeight: '700' }}>LOCK</Text>
-        </Pressable>
-        {lockDisabledReason ? (
-          <Text style={{ color: status === 'IMPOSTER' ? RED : '#5f6368', textAlign: 'center' }}>
-            {lockDisabledReason}
+        <Card title="Buyer">
+          <TextInput
+            autoCapitalize="none"
+            autoCorrect={false}
+            onChangeText={setBuyerText}
+            placeholder="Buyer’s wallet address"
+            style={inputStyle}
+            value={buyerText}
+          />
+          {buyerText.length > 0 && !buyer ? (
+            <Text style={{ color: colors.red }}>That is not a wallet address</Text>
+          ) : null}
+          <TextLink label="Scan the buyer’s QR" onPress={() => setScanning(true)} />
+          <Text style={{ fontWeight: '600', marginTop: 4 }}>Expires after</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {EXPIRIES.map((e) => (
+              <Chip
+                key={e.secs}
+                label={e.label}
+                selected={expirySecs === e.secs}
+                onPress={() => setExpirySecs(e.secs)}
+              />
+            ))}
+          </View>
+        </Card>
+
+        {seller ? (
+          <Text style={{ color: colors.grey, textAlign: 'center' }}>Selling from {short(seller)}</Text>
+        ) : (
+          <AccountFeatureConnect />
+        )}
+        <PrimaryButton busy={lock.isPending} disabled={!!blocked} onPress={() => lock.mutate()} title="Lock" />
+        {blocked ? (
+          <Text style={{ color: status === 'IMPOSTER' ? colors.red : colors.grey, textAlign: 'center' }}>
+            {blocked}
           </Text>
         ) : null}
-        {lockNote ? <Text style={{ color: AMBER, textAlign: 'center' }}>{lockNote}</Text> : null}
+        {lock.error ? <Text style={{ color: colors.red, textAlign: 'center' }}>{lock.error.message}</Text> : null}
+        {lock.error && sentTrade ? (
+          <View style={{ alignItems: 'center' }}>
+            <TextLink
+              label="Check that trade"
+              onPress={() => router.replace({ pathname: '/trade/[pda]', params: { pda: sentTrade } })}
+            />
+          </View>
+        ) : null}
 
         <CoingeckoAttribution />
       </ScrollView>
+      <QrScanner
+        onClose={() => setScanning(false)}
+        onScanned={(data) => {
+          setBuyerText(parseWalletAddress(data) ?? data)
+          setScanning(false)
+        }}
+        title="Scan the buyer’s address QR"
+        visible={scanning}
+      />
     </SafeAreaView>
   )
 }
-
-type Q<T> = { data: T | undefined; isPending: boolean; isError: boolean; error: Error | null }
-
-function VerifyBadge({ query }: { query: Q<VerifyResult> }) {
-  if (query.isPending) return <Loading label="Checking this is the real coin…" />
-  if (query.isError || !query.data) return <ErrorCard what="the real-coin check" error={query.error} />
-  const { status, message } = query.data
-  const look = {
-    VERIFIED: { color: GREEN, bg: '#e6f4ea', label: 'Verified', icon: '✓' },
-    IMPOSTER: { color: RED, bg: '#fce8e6', label: 'Imposter', icon: '✕' },
-    UNLISTED: { color: AMBER, bg: '#fef7e0', label: 'Unlisted', icon: '!' },
-  }[status]
-  return (
-    <View
-      style={{
-        backgroundColor: look.bg,
-        borderColor: look.color,
-        borderRadius: 6,
-        borderWidth: 1,
-        gap: 4,
-        padding: 12,
-      }}
-    >
-      <Text style={{ color: look.color, fontSize: 18, fontWeight: '700' }}>
-        {look.icon} {look.label}
-      </Text>
-      <Text style={{ color: look.color }}>{message}</Text>
-    </View>
-  )
-}
-
-function QuoteCard({ query }: { query: Q<Quote> }) {
-  if (query.isPending) return <Loading label="Getting the naira rate…" />
-  if (query.isError || !query.data) return <ErrorCard what="the naira rate" error={query.error} />
-  const q = query.data
-  const r = q.sevenDay
-  return (
-    <Card title="Naira rate">
-      <Text style={{ fontSize: 26, fontWeight: '700' }}>{naira(q.nairaMid)}</Text>
-      <Text>
-        Fair band {naira(q.band.low)} – {naira(q.band.high)} (±{(q.band.pct * 100).toFixed(1)}%)
-      </Text>
-      <Text style={{ color: '#5f6368' }}>
-        {grouped(q.amount, q.amount % 1 ? 2 : 0)} tokens × ${q.priceUsd.toPrecision(4)} × ₦{grouped(q.ngnPerUsd, 2)} per
-        $1
-      </Text>
-      {r ? (
-        <View style={{ gap: 4, marginTop: 6 }}>
-          <Text style={{ fontWeight: '600' }}>Today vs the last 7 days (₦ per $1)</Text>
-          <View style={{ backgroundColor: '#e0e0e0', borderRadius: 4, height: 8, justifyContent: 'center' }}>
-            <View
-              style={{
-                backgroundColor: '#2196f3',
-                borderColor: '#fff',
-                borderRadius: 7,
-                borderWidth: 2,
-                height: 14,
-                left: `${Math.round(r.position * 100)}%`,
-                marginLeft: -7,
-                position: 'absolute',
-                width: 14,
-              }}
-            />
-          </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text>Low ₦{grouped(r.low, 0)}</Text>
-            <Text>High ₦{grouped(r.high, 0)}</Text>
-          </View>
-          <Text style={{ color: '#5f6368' }}>
-            Today ₦{grouped(r.current, 0)}, {Math.round(r.position * 100)}% of the way up the range.
-          </Text>
-        </View>
-      ) : null}
-    </Card>
-  )
-}
-
-function RiskCard({ query }: { query: Q<RiskResult> }) {
-  if (query.isPending) return <Loading label="Scoring the risk…" />
-  if (query.isError || !query.data) return <ErrorCard what="the risk score" error={query.error} />
-  const r = query.data
-  const color = r.level === 'Low' ? GREEN : r.level === 'Medium' ? AMBER : RED
-  return (
-    <Card title="Risk">
-      <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 8 }}>
-        <Text style={{ color, fontSize: 32, fontWeight: '700' }}>{r.score}</Text>
-        <Text style={{ color, fontSize: 18, fontWeight: '700' }}>{r.level} risk</Text>
-        <Text style={{ color: '#5f6368' }}>/ 100</Text>
-      </View>
-      {r.reasons.length === 0 ? (
-        <Text>No red flags found.</Text>
-      ) : (
-        r.reasons.map((reason) => <Text key={reason}>• {reason}</Text>)
-      )}
-      {r.missing.length > 0 ? <Text style={{ color: '#5f6368' }}>Couldn’t check: {r.missing.join(', ')}.</Text> : null}
-    </Card>
-  )
-}
-
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <View
-      style={{ backgroundColor: '#fff', borderColor: '#d1d1d1', borderRadius: 6, borderWidth: 1, gap: 6, padding: 12 }}
-    >
-      <Text style={{ color: '#5f6368', fontSize: 12, fontWeight: '700', textTransform: 'uppercase' }}>{title}</Text>
-      {children}
-    </View>
-  )
-}
-
-function Loading({ label }: { label: string }) {
-  return (
-    <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8, padding: 12 }}>
-      <ActivityIndicator />
-      <Text style={{ color: '#5f6368' }}>{label}</Text>
-    </View>
-  )
-}
-
-function ErrorCard({ what, error }: { what: string; error: Error | null }) {
-  return (
-    <View style={{ backgroundColor: '#fce8e6', borderRadius: 6, padding: 12 }}>
-      <Text style={{ color: RED }}>
-        Couldn’t load {what}. {error?.message ?? ''}
-      </Text>
-    </View>
-  )
-}
-
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={{
-        backgroundColor: selected ? '#2196f3' : '#fff',
-        borderColor: '#2196f3',
-        borderRadius: 16,
-        borderWidth: 1,
-        paddingHorizontal: 14,
-        paddingVertical: 6,
-      }}
-    >
-      <Text style={{ color: selected ? '#fff' : '#2196f3', fontWeight: '600' }}>{label}</Text>
-    </Pressable>
-  )
-}
-
-function DemoLink({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress}>
-      <Text style={{ color: '#2196f3', textDecorationLine: 'underline' }}>{label}</Text>
-    </Pressable>
-  )
-}
-
-const inputStyle = {
-  backgroundColor: '#fff',
-  borderColor: '#b0b0b0',
-  borderRadius: 4,
-  borderWidth: 1,
-  padding: 10,
-} as const

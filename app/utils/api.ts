@@ -42,13 +42,18 @@ export interface RiskResult {
 
 export class ApiError extends Error {}
 
-export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+export const apiGet = <T>(path: string, signal?: AbortSignal): Promise<T> => request<T>(path, { signal })
+
+export const apiPost = <T>(path: string, body: unknown): Promise<T> =>
+  request<T>(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+
+async function request<T>(path: string, init: RequestInit): Promise<T> {
   if (!API_URL) throw new ApiError('EXPO_PUBLIC_API_URL is not set, so the app does not know where the backend is')
   let res: Response
   try {
-    res = await fetch(API_URL + path, { signal })
+    res = await fetch(API_URL + path, init)
   } catch {
-    if (signal?.aborted) throw new ApiError('Cancelled')
+    if (init.signal?.aborted) throw new ApiError('Cancelled')
     throw new ApiError('Could not reach the Handshake server. Check your connection.')
   }
   const body: unknown = await res.json().catch(() => null)
