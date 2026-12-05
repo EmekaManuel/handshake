@@ -1,45 +1,50 @@
 # Progress
 
-## Phase 0: skeleton with wallet connect and sign (Sat 5 Dec) - NOT YET DONE
+## Phase 0: skeleton with wallet connect and sign (Sat 5 Dec) - DONE
 
-Done when: a signed message shows in the app on the emulator.
+Done when: a signed message shows in the app on the emulator. Met: see `docs/phase0-signed-message.png`.
 
 ### Done
 - App scaffolded into `app/` with `npx solana-mobile@latest create`, template `expo-web3js-minimal` (Expo 58, React Native 0.88, web3.js v1, `@wallet-ui/react-native-web3js`).
 - App renamed to Handshake (package `com.handshake.p2p`, scheme `handshake`), devnet only.
-- "Sign test message" button signs through Mobile Wallet Adapter, verifies the signature with tweetnacl and shows it in base58.
+- "Sign test message" signs through Mobile Wallet Adapter, verifies the signature with tweetnacl and shows it in base58.
 - Repo layout, root `.gitignore`, `backend/.env.example`, `app/.env.example`.
+- CoinGecko key stored in `backend/.env` (ignored by git); checked against `/api/v3/key`, HTTP 200.
+- Android toolchain installed: JDK 17 (`brew openjdk@17`), SDK at `/opt/homebrew/share/android-commandlinetools`, emulator `handshake` (API 36, arm64).
 
-### Checked
-- `tsc --noEmit` passes.
-- `expo lint` passes.
-- `expo export -p android` bundles the JavaScript.
-- `expo prebuild -p android` generates the native project.
+### Checked on a clean emulator (debug build)
+- Fresh install, then Connect: Fake Wallet asked to authorize Handshake on devnet, Authorize returned to the app showing the address.
+- Sign test message: Fake Wallet asked to sign 1 payload, Authorize returned to the app showing "Signature verified" plus the signature.
+- `tsc --noEmit`, `expo lint`, `expo export -p android` pass.
 
 ### Not checked
-- No APK has been built. Nothing has run on an emulator or device.
-- Connect and sign with Fake Wallet are untested.
+- Release APK (only the debug build has been run).
+- A physical device.
+
+## Dev commands
+```bash
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
+export ANDROID_HOME=/opt/homebrew/share/android-commandlinetools
+export PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
+emulator -avd handshake                       # start the emulator
+npx solana-mobile@latest device install fakewallet   # once per fresh emulator
+cd app/android && CMAKE_BUILD_PARALLEL_LEVEL=3 ./gradlew :app:assembleDebug -PreactNativeArchitectures=arm64-v8a --max-workers=3
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+cd app && npx expo start --dev-client && adb reverse tcp:8081 tcp:8081
+```
+The first native build is slow and memory hungry (this Mac has 16 GB). Close other apps first; later builds take under a minute.
 
 ## Next
-1. Install the Android toolchain (below).
-2. Create an emulator, install Fake Wallet, build the dev APK, connect and sign.
-3. Then Prompt 1 (backend: verify, quote, risk).
+1. Prompt 1: backend (Hono) with `/api/verify`, `/api/quote`, `/api/risk`. Needs the CoinGecko docs MCP (not set up yet, see below) to confirm endpoint paths first.
+2. Install Solana CLI and Anchor before Prompt 2.
 
-## Blockers
-
-Missing on this machine (checked 5 Dec):
-
+## Still to set up
 | Tool | Needed for | Install |
 | --- | --- | --- |
-| JDK 17 (only JDK 25 present) | APK build | `brew install --cask zulu@17` |
-| Android SDK, adb, emulator | APK build and run | `brew install --cask android-commandlinetools`, then `sdkmanager` (compileSdk 37, targetSdk 36, build tools 37.0.0, NDK 27.1.12297006) |
 | Solana CLI | escrow program (Phase 2) | `sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"` |
-| Anchor (via avm) | escrow program (Phase 2) | `cargo +stable install --git https://github.com/solana-foundation/anchor avm --force && avm install latest && avm use latest` (run `rustup update stable` first) |
-
-Also not set up yet:
-- CoinGecko MCP servers: `claude mcp add --transport http coingecko-docs https://docs.coingecko.com/mcp` and `claude mcp add --transport http coingecko https://mcp.pro-api.coingecko.com/mcp`. Needed to verify endpoints before backend code.
-- CoinGecko agent skills: `npx skills add coingecko/skills -g -y`.
-- CoinGecko Analyst key: the claim form closes 12 Dec, 23:59 UTC.
+| Anchor (via avm) | escrow program (Phase 2) | `rustup update stable`, then `cargo +stable install --git https://github.com/solana-foundation/anchor avm --force && avm install latest && avm use latest` |
+| CoinGecko docs MCP | verifying endpoints | `claude mcp add --transport http coingecko-docs https://docs.coingecko.com/mcp` |
+| CoinGecko MCP and skills | optional | `claude mcp add --transport http coingecko https://mcp.pro-api.coingecko.com/mcp`, `npx skills add coingecko/skills -g -y` |
 
 ## Decisions
 - Template `expo-web3js-minimal` over `expo-web3js-wallet`: smaller, already has MWA connect and sign, and has no `react-native-webview` dependency.
