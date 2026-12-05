@@ -274,6 +274,14 @@ The "camera" is the emulator's virtual scene: a screenshot of the buyer's QR was
 ### Found while testing
 The first build of the seller screen crashed on opening the trade room: the React Compiler reads `scan.data!.text` inside a handler while rendering. Avoid non-null assertions on possibly missing values in handlers.
 
+## Phase 7 practice bot and rug replay (5 Dec 2026) — DONE
+
+- **Practice trade.** The bot verifies the USDT reference through CoinGecko, gets the naira rate and locks 25 hUSDT to the buyer on devnet. Open the Practice trade shortcut again to resume an eligible open trade. The buyer signs the same short-lived release payload used for in-person trades. The bot checks it against the on-chain buyer before signing release.
+- **Rug replay.** The standalone screen and the practice watchdog play ten readings from the February 2025 LIBRA collapse. CoinGecko supplies the price candles and the trades used to locate archived Solana vault balances. The replay estimates pool liquidity from those balances and CoinGecko prices, with USDC valued at $1. Historical holder and authority readings are unavailable. [Recording method and sources](backend/README.md#libra-replay)
+- **Android and devnet.** Reinstalled the debug APK, cleared Handshake’s app data and connected with Fake Wallet. The practice replay opened the liquidity alarm. The standalone replay opened both the price and liquidity alarms and finished all ten readings. Fake Wallet signed one release message and the app showed Released. After a force-stop and relaunch the connected buyer displayed 25 hUSDT. Devnet transaction balances independently confirmed the buyer’s balance moved from 0 to 25 hUSDT. [Devnet release transaction](https://explorer.solana.com/tx/4VrmZGWE2cGrPobiErh4L7DQ78CM6L56pgmPmvnbZTF4hyoVTJqnw9D2eB1LhGHcUbjp9jfpg9UK7RyXYPjQv5Vd?cluster=devnet)
+- **Checks.** App type check, lint, formatting and 22 tests passed. Backend type check and 100 tests passed, including refusal of forged, expired, cross-trade and closed-trade release codes. Recorder type check passed.
+- **Test setup.** The updated backend ran on loopback port 8788, with the emulator’s port 8787 forwarded to it. Practice rate limits remain per server instance. Deployment, a release APK and physical-device testing remain open.
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
@@ -294,8 +302,8 @@ adb emu automation play $ANDROID_HOME/emulator/resources/macros/Walk_to_image_ro
 The first native build is slow and memory hungry (this Mac has 16 GB). Close other apps first; later builds take under a minute.
 
 ## Next
-1. Phase 7: practice bot and rug replay. The bot must run the same checks as `app/features/release/release-qr.ts`, and you need to pick a pool to record.
-2. You: deploy the backend to Vercel (`backend/README.md`) and give me the URL. Also set `BOT_SECRET_KEY`, `FAUCET_SECRET_KEY`, `SOLANA_RPC_URL`, `PROGRAM_ID` and `TEST_MINT` there before the faucet is used.
+1. Deploy the backend to Vercel with the production environment variables in the [backend README](backend/README.md#deploy-to-vercel).
+2. Point the app at the deployed backend, build the release APK, then test install, connect, sign, and the end-to-end demo with that build.
 
 ## Decisions
 - Template `expo-web3js-minimal` over `expo-web3js-wallet`: smaller, already has MWA connect and sign, and has no `react-native-webview` dependency.

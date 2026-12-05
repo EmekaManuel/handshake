@@ -1,0 +1,221 @@
+{
+  "id": "libra-20250215",
+  "symbol": "LIBRA",
+  "token": "Bo9jh3wsmcC2AjakLWzNmKJ3SgtZmXEcSaW7L2FAvUsU",
+  "pool": "BzzMNvfm7T6zSGFeLXzERmRxfKaNLdo4fSzvsisxcSzz",
+  "recordedAt": "2026-12-05T20:24:38.725Z",
+  "ngnPerUsd": 1510.600399,
+  "method": "historical",
+  "steps": [
+    {
+      "at": "2025-02-14T22:44:59.000Z",
+      "priceUsd": 4.14915698125182,
+      "reserveUsd": 400519809.74186504,
+      "holders": null,
+      "mintAuthority": null,
+      "freezeAuthority": null,
+      "evidence": {
+        "candle": [
+          1739572200,
+          3.22465713310456,
+          4.563202430485069,
+          3.1247810582331197,
+          4.14915698125182,
+          121294294.57141787
+        ],
+        "signature": "4YqsxCdAr1rRQNBghiEsfgaBwsPDnADCrA3tzYfMhyWEFrVGPxetnnNe876PP7gKkmh8vzGZTLNwDxn3CrMWQgXM",
+        "baseBalance": 55163821.325015,
+        "usdcBalance": 171636455.378651
+      }
+    },
+    {
+      "at": "2025-02-14T22:59:59.000Z",
+      "priceUsd": 2.503312506346,
+      "reserveUsd": 303634457.40366876,
+      "holders": null,
+      "mintAuthority": null,
+      "freezeAuthority": null,
+      "evidence": {
+        "candle": [
+          1739573100,
+          4.14915698125182,
+          4.230683537132399,
+          2.1955506362626798,
+          2.503312506346,
+          123463226.18891811
+        ],
+        "signature": "4EVmwm4z9TuwJpN6NsknTChPqsAF6K9DYWwTwEHTgpd9Pib5yJtkrMWchsgSAfENwNKjvqtRffHNzGA91k7TcQ6E",
+        "baseBalance": 69096136.579069,
+        "usdcBalance": 130665234.565094
+      }
+    },
+    {
+      "at": "2025-02-14T23:14:59.000Z",
+      "priceUsd": 1.9594070612315198,
+      "reserveUsd": 267876034.51701534,
+      "holders": null,
+      "mintAuthority": null,
+      "freezeAuthority": null,
+      "evidence": {
+        "candle": [
+          1739574000,
+          2.503312506346,
+          3.0138928554745195,
+          1.3624997331620798,
+          1.9594070612315198,
+          163006485.04560935
+        ],
+        "signature": "8w7a1KpgJHmtVLnvJEudYW4LQgzbYfYc5y6Et1ukjPb44ic4753FX83UeJxZAPNrhtBCT9iXj22SgNx99XiYoLZ",
+        "baseBalance": 80086193.635602,
+        "usdcBalance": 110954581.200262
+      }
+    },
+    {
+      "at": "2025-02-14T23:29:59.000Z",
+      "priceUsd": 2.0862932862557795,
+      "reserveUsd": 261167644.0974754,
+      "holders": null,
+      "mintAuthority": null,
+      "freezeAuthority": null,
+      "evidence": {
+        "candle": [
+          1739574900,
+          1.9594070612315198,
+          2.61376715108805,
+          1.6491002521723899,
+          2.0862932862557795,
+          108406741.85538523
+        ],
+        "signature": "9JDRZir7JHfV9aXgupjm9BKRMa8kteXEoDNwbMGoKEiW5FG5RzGvbYEujYoB34W17SKbqz5yKbW8WiFpc9APo6q",
+        "baseBalance": 75683549.076786,
+        "usdcBalance": 103269563.778567
+      }
+    },
+    {
+      "at": "2025-02-14T23:44:59.000Z",
+      "priceUsd": 1.2516367092619098,
+      "reserveUsd": 192078763.50072908,
+      "holders": null,
+      "mintAuthority": null,
+      "freezeAuthority": null,
+      "evidence": {
+        "candle": [
+          1739575800,
+          2.0862932862557795,
+          2.0862945399894097,
+          1.2457575132836398,
+          1.2516367092619098,
+          85626226.6185794
+        ],
+        "signature": "oN9Z8e2Q7BSW8Ma34ifzy2r4j2KwY7Cey8mo4p5yat21LcHoy9BB2GqDYgYEyYrzUZXHPNS87ao9YWg4QDrUfxy",
+        "baseBalance": 99546340.060877,
+        "usdcBalance": 67482910.007866
+      }
+    },
+    {
+      "at": "2025-02-14T23:59:58.000Z",
+      "priceUsd": 0.8737889164171719,
+      "reserveUsd": 148886649.4078494,
+      "holders": null,
+      "mintAuthority": null,
+      "freezeAuthority": null,
+      "evidence": {
+        "candle": [
+          1739576700,
+          1.2516367092619098,
+          1.27693245431451,
+          0.845929633130783,
+          0.8737889164171719,
+          54317126.153072864
+        ],
+        "signature": "gLuMpakJiGzxJm7gwYuQAYfX3HN4hCUNcmuxtUqYDsRUN4d4WTBdwNLigYtkb8tteqYLtFumnLom4Szrw5L16ac",
+        "baseBalance": 123564189.335543,
+        "usdcBalance": 40917630.300379
+      }
+    },
+    {
+      "at": "2025-02-15T00:14:58.000Z",
+      "priceUsd": 1.01718589058448,
+      "reserveUsd": 166575074.5632417,
+      "holders": null,
+      "mintAuthority": null,
+      "freezeAuthority": null,
+      "evidence": {
+        "candle": [
+          1739577600,
+          0.8737889164171719,
+          1.0485365924099599,
+          0.8505557991472209,
+          1.01718589058448,
+          31801591.773807377
+        ],
+        "signature": "3gyNa3gFaHuxSk7He6N31ZgBVE33p9HdHGjp7qqHr8pVxBarFB9w8pHjLwz8Y4DjLXiFAgVAiLXLM7XEFVF5wVxk",
+        "baseBalance": 114138224.238384,
+        "usdcBalance": 50475283.29159
+      }
+    },
+    {
+      "at": "2025-02-15T00:29:58.000Z",
+      "priceUsd": 0.815709041133713,
+      "reserveUsd": 142457868.4476699,
+      "holders": null,
+      "mintAuthority": null,
+      "freezeAuthority": null,
+      "evidence": {
+        "candle": [
+          1739578500,
+          1.01718589058448,
+          1.0281167613862998,
+          0.8144655181902769,
+          0.815709041133713,
+          25093504.34503517
+        ],
+        "signature": "xUDmsDrLKxHcp2ke9fidnoRCBemKZp48ctpbvb7tibJ3pH732C8cktN5PQLBRQwZTo2mpJenUQpd4uKKhpSP93L",
+        "baseBalance": 130628876.98626,
+        "usdcBalance": 35902712.456834
+      }
+    },
+    {
+      "at": "2025-02-15T00:44:59.000Z",
+      "priceUsd": 0.654250377029404,
+      "reserveUsd": 120437456.79085073,
+      "holders": null,
+      "mintAuthority": null,
+      "freezeAuthority": null,
+      "evidence": {
+        "candle": [
+          1739579400,
+          0.815709041133713,
+          0.8347682519017889,
+          0.6097956050901939,
+          0.654250377029404,
+          23208193.137327075
+        ],
+        "signature": "5kQqfUywA5mvESVy7iXVvRSdr5NzNRQtGPHhopswWFpjKiTDQ7ihxfc1zZ4qJtaZN3ufWM37LyTtKgRT9WxJW8DN",
+        "baseBalance": 146087558.578396,
+        "usdcBalance": 24859616.51163
+      }
+    },
+    {
+      "at": "2025-02-15T00:59:57.000Z",
+      "priceUsd": 0.5814137012626499,
+      "reserveUsd": 109797474.17361444,
+      "holders": null,
+      "mintAuthority": null,
+      "freezeAuthority": null,
+      "evidence": {
+        "candle": [
+          1739580300,
+          0.654250377029404,
+          0.6616322233299009,
+          0.57449836812462,
+          0.5814137012626499,
+          10912653.953885986
+        ],
+        "signature": "uBfew3THCt9ifWKPptr7mUTUpm5gZTxJLVpbch5WjaGh3Ku9NpdV92vCSdmpdodYA5upwuTrqTMpMtshr4oRcnj",
+        "baseBalance": 151108668.503183,
+        "usdcBalance": 21940823.926308
+      }
+    }
+  ]
+}

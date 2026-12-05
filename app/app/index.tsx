@@ -30,6 +30,10 @@ export default function HomeScreen() {
       right={<Badge dot label="Devnet" tone="brand" />}
     >
       <NotificationsOff />
+      <Card>
+        <Button onPress={() => router.push('/practice')} size="md" title="Practice trade" variant="secondary" />
+        <Button onPress={() => router.push('/replay')} size="md" title="Replay a rug" variant="secondary" />
+      </Card>
       {account ? (
         <>
           <TradeList owner={account.address} />

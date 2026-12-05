@@ -1,5 +1,6 @@
 // The release handshake: the buyer signs a short-lived message, and the seller's phone checks it before
-// releasing. No React Native imports, so the tests run it under Node and the practice bot can share it.
+// releasing. No React Native imports. The practice bot runs these same checks: backend/src/release-qr.ts is a
+// copy of app/features/release/release-qr.ts, and a backend test fails if the two ever differ.
 import { PublicKey } from '@solana/web3.js'
 import bs58 from 'bs58'
 import nacl from 'tweetnacl'
@@ -168,5 +169,5 @@ export const releaseTimes = (now: number, count = CODES_PER_APPROVAL): number[] 
 export function currentCode<T extends { ts: number }>(codes: T[], now: number): T | null {
   const last = codes.at(-1)
   if (!last || now >= last.ts + RELEASE_REFRESH_SECS) return null
-  return codes.findLast((code) => code.ts <= now) ?? codes[0]!
+  return codes.filter((code) => code.ts <= now).at(-1) ?? codes[0]!
 }

@@ -12,6 +12,15 @@ export function devnetConnection(rpcUrl: string | undefined): Connection {
 
 export const keypairFromBase58 = (secret: string): Keypair => Keypair.fromSecretKey(bs58.decode(secret))
 
+export function isSolanaAddress(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length < 32 || value.length > 44) return false
+  try {
+    return new PublicKey(value).toBase58() === value
+  } catch {
+    return false
+  }
+}
+
 /** A normal wallet address (on the ed25519 curve), not a program-derived account. */
 export function isWalletAddress(value: unknown): value is string {
   if (typeof value !== 'string' || value.length < 32 || value.length > 44) return false

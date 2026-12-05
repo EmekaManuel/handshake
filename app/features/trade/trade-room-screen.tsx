@@ -22,7 +22,9 @@ import { nextStep } from '@/features/escrow/requote'
 import { useSendInstructions } from '@/features/escrow/use-send-instructions'
 import { TradeTerms, useRefreshChain, useTrade } from '@/features/escrow/use-trades'
 import { BuyerRelease } from '@/features/release/buyer-release'
+import { PracticeRelease } from '@/features/release/practice-release'
 import { SellerRelease } from '@/features/release/seller-release'
+import { ReplayPlayer } from '@/features/replay/replay-player'
 import { TrustCard } from '@/features/trade/trust-card'
 import { tradeTokens, useCurrentQuote, useParty, useRequote } from '@/features/trade/use-requote'
 import { AccountSwitcher } from '@/features/wallet/account-switcher'
@@ -51,7 +53,15 @@ export function tradeLink(address: string) {
   return `handshake://trade/${address}`
 }
 
-export function TradeRoomScreen({ address, showInvite }: { address: string; showInvite: boolean }) {
+export function TradeRoomScreen({
+  address,
+  showInvite,
+  practiceSeller,
+}: {
+  address: string
+  showInvite: boolean
+  practiceSeller?: string
+}) {
   const { trade, details, outcome, terms } = useTrade(address)
   const party = useParty(details)
   const history = useAlarmHistory(address)
@@ -65,13 +75,14 @@ export function TradeRoomScreen({ address, showInvite }: { address: string; show
     : (outcome.data?.outcome ?? null)
 
   const amount = tradeTokens(details)
-  const quote = useCurrentQuote(trade.data && focused ? terms.data?.ref : undefined, amount)
+  const practice = !!practiceSeller
+  const quote = useCurrentQuote(trade.data && focused && !practice ? terms.data?.ref : undefined, amount)
   const alarming = status === 'locked' && !!history.data?.some((e) => !e.clearedAt)
   const badge: { tone: Tone; label: string; live?: boolean } | null = !status
     ? null
     : alarming
       ? { tone: 'alarm', label: 'Alarm' }
-      : status === 'locked' && focused
+      : status === 'locked' && focused && !practice
         ? { tone: 'brand', label: 'Watching', live: true }
         : statusLooks[status]
 
@@ -82,6 +93,7 @@ export function TradeRoomScreen({ address, showInvite }: { address: string; show
           <Actions
             alarming={!!history.data?.some((e) => !e.clearedAt)}
             expired={status === 'expired'}
+            practice={practiceSeller === trade.data.seller}
             quote={quote}
             terms={terms.data}
             trade={trade.data}
@@ -89,7 +101,7 @@ export function TradeRoomScreen({ address, showInvite }: { address: string; show
         ) : null
       }
       right={badge ? <Badge dot label={badge.label} pulse={badge.live} tone={badge.tone} /> : null}
-      title="Trade room"
+      title={practice ? 'Practice trade' : 'Trade room'}
     >
       <AccountSwitcher />
       {status === 'locked' ? <TradeProgress step={2} /> : status === 'released' ? <TradeProgress step={4} /> : null}
@@ -124,8 +136,14 @@ export function TradeRoomScreen({ address, showInvite }: { address: string; show
       {details ? (
         <Amount expiresIn={status === 'locked' ? details.expiryTs - now : null} terms={terms} trade={details} />
       ) : null}
+      {practice && status === 'locked' ? (
+        <>
+          <Note tone="neutral">The bot is the seller. The replay uses a past event. No cash changes hands.</Note>
+          <ReplayPlayer />
+        </>
+      ) : null}
       {trade.data && terms.data?.pending ? <Offer terms={terms.data} trade={trade.data} /> : null}
-      {details ? <WatchdogPanel locked={status === 'locked'} terms={terms.data} trade={address} /> : null}
+      {details && !practice ? <WatchdogPanel locked={status === 'locked'} terms={terms.data} trade={address} /> : null}
       <AlarmHistory trade={address} />
       {details && party ? (
         <TrustCard
@@ -228,12 +246,14 @@ function Actions({
   quote,
   expired,
   alarming,
+  practice,
 }: {
   trade: Trade
   terms: TradeTerms | undefined
   quote: ReturnType<typeof useCurrentQuote>
   expired: boolean
   alarming: boolean
+  practice: boolean
 }) {
   const { account, connection } = useMobileWallet()
   const party = useParty(trade)
@@ -281,7 +301,11 @@ function Actions({
       ) : null}
       {/* Release stays possible after expiry: the program allows it until the seller reclaims. */}
       {party === 'buyer' ? (
-        <BuyerRelease {...handshake} variant={step?.kind === 'accept' || expired ? 'secondary' : 'primary'} />
+        practice ? (
+          <PracticeRelease trade={trade} />
+        ) : (
+          <BuyerRelease {...handshake} variant={step?.kind === 'accept' || expired ? 'secondary' : 'primary'} />
+        )
       ) : (
         <>
           {expired ? (

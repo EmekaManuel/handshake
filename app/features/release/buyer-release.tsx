@@ -1,7 +1,4 @@
 import { useMutation } from '@tanstack/react-query'
-import { useMobileWallet } from '@wallet-ui/react-native-web3js'
-import { PublicKey } from '@solana/web3.js'
-import bs58 from 'bs58'
 import { useState } from 'react'
 import { Button, ButtonVariant } from '@/components/ds/button'
 import { Loading, Note } from '@/components/ds/card'
@@ -11,16 +8,11 @@ import { Trade } from '@/features/escrow/escrow-client'
 import { TradeTerms } from '@/features/escrow/use-trades'
 import { clock } from '@/utils/format'
 import { useNow } from '@/utils/use-now'
-import { verifySignedMessage } from '@/utils/verify-signed-message'
 import { CashAmount } from './cash-amount'
-import { RELEASE_REFRESH_SECS, currentCode, encodeReleasePayload, releaseMessage, releaseTimes } from './release-qr'
+import { RELEASE_REFRESH_SECS, currentCode, releaseTimes } from './release-qr'
+import { signingProblem, useSignReleaseCodes } from './use-sign-release-codes'
 
 const nowSecs = () => Math.floor(Date.now() / 1000)
-
-const signingProblem = (error: Error) =>
-  /declined/i.test(error.message)
-    ? 'You declined the request in your wallet, so there is no code yet.'
-    : `Couldn’t sign the code. ${error.message}`
 
 /** The buyer's half of the handshake: sign short-lived codes in the wallet and show the one whose turn it is. */
 export function BuyerRelease({
@@ -34,23 +26,11 @@ export function BuyerRelease({
   alarming: boolean
   variant: ButtonVariant
 }) {
-  const { signMessages } = useMobileWallet()
+  const signReleaseCodes = useSignReleaseCodes(trade)
   const [open, setOpen] = useState(false)
   const now = useNow()
   const sign = useMutation({
-    mutationFn: async () => {
-      const buyer = new PublicKey(trade.buyer).toBytes()
-      const times = releaseTimes(nowSecs())
-      const messages = times.map((ts) => releaseMessage(trade.address, ts))
-      const signed = await signMessages(messages)
-      return times.map((ts, i) => {
-        // Throws if the wallet signed with any account but this trade's buyer.
-        const signature = bs58.decode(
-          verifySignedMessage({ message: messages[i]!, publicKey: buyer, signed: signed[i]! }),
-        )
-        return { ts, text: encodeReleasePayload({ trade: trade.address, buyer: trade.buyer, ts, signature }) }
-      })
-    },
+    mutationFn: () => signReleaseCodes(releaseTimes(nowSecs())),
   })
   const codes = sign.data ?? []
   const code = currentCode(codes, now)

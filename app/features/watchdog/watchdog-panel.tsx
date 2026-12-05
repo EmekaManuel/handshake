@@ -74,7 +74,7 @@ export function WatchdogPanel({
         </Pressable>
         <Badge dot label={badge.label} pulse={watching && !alarms} tone={badge.tone} />
       </View>
-      <Signals result={result} />
+      <WatchdogSignals result={result} />
       {check.error ? (
         <Note tone="caution">The latest check failed: {check.error.message}. Showing the one before.</Note>
       ) : null}
@@ -168,7 +168,7 @@ function TestSwitch({
   )
 }
 
-function Signals({ result }: { result: WatchResult }) {
+export function WatchdogSignals({ result }: { result: WatchResult }) {
   const s = result.snapshot
   const alarmed = (type: AlarmType) => result.alarms.some((a) => a.type === type)
   // An official stablecoin is only watched on its naira price, unless something else was raised.

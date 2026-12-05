@@ -68,6 +68,24 @@ export interface WatchResult {
   timestamp: string
 }
 
+export interface ReplayResult extends WatchResult {
+  replay: {
+    id: string
+    symbol: string
+    token: string
+    pool: string
+    step: number
+    steps: number
+    recordedAt: string
+    method?: 'historical'
+  }
+}
+
+export interface PracticeTrade {
+  trade: string
+  seller: string
+}
+
 export interface WalletCard {
   address: string
   isNew: boolean

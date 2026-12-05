@@ -36,7 +36,25 @@ export function AlarmModal() {
   return (
     <Modal animationType="fade" navigationBarTranslucent onRequestClose={close} statusBarTranslucent visible>
       <SafeAreaProvider>
-        <Alarm alarm={alarm} key={alarm.trade} />
+        {alarm.replaySymbol ? (
+          <AlarmSheet
+            actions={
+              <>
+                {alarm.ringing ? <Button onPress={alarmStore.silence} title="Silence" variant="secondary" /> : null}
+                <Button onPress={close} title="Back to replay" />
+              </>
+            }
+            footer="This alarm is part of the replay."
+            kicker={`Replay alarm · ${alarm.replaySymbol}`}
+            messages={alarm.events.map((e) => e.message)}
+            ringing={alarm.ringing}
+            title={alarmTitle(alarm.events.map((e) => e.type))}
+          >
+            <Attribution />
+          </AlarmSheet>
+        ) : (
+          <Alarm alarm={alarm} key={alarm.trade} />
+        )}
       </SafeAreaProvider>
     </Modal>
   )

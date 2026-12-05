@@ -6,6 +6,7 @@ export interface ActiveAlarm {
   trade: string
   events: AlarmEvent[]
   ringing: boolean
+  replaySymbol?: string
 }
 
 let active: ActiveAlarm | null = null
@@ -24,7 +25,8 @@ const merge = (trade: string, events: AlarmEvent[]) => [
 export const alarmStore = {
   get: () => active,
   /** A new alarm: show it and ring. */
-  raise: (trade: string, events: AlarmEvent[]) => set({ trade, events: merge(trade, events), ringing: true }),
+  raise: (trade: string, events: AlarmEvent[], replaySymbol?: string) =>
+    set({ trade, events: merge(trade, events), ringing: true, replaySymbol }),
   /** Look at alarms again, quietly. */
   open: (trade: string, events: AlarmEvent[]) =>
     set({ trade, events, ringing: active?.trade === trade && active.ringing }),

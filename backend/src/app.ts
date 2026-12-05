@@ -1,12 +1,15 @@
 import { Hono } from 'hono'
 import { parseBaseline } from './baseline'
 import { CgError } from './coingecko'
-import { REFERENCE_COIN_ID, STABLE_MINTS } from './constants'
+import { REFERENCE_COIN_ID, STABLE_MINTS, USDT_MINT } from './constants'
+import type { PracticeChain } from './escrow'
 import { FAUCET_HUSDT, FAUCET_SOL, type Faucet } from './faucet'
 import { createLimiter } from './limiter'
+import { checkPracticeRelease, lockPracticeTrade, openPracticeTrade, sweepExpired } from './practice'
 import { computeQuote } from './quote'
+import { findReplay, replayStep } from './replay'
 import { buildBaseline, scoreRisk } from './risk'
-import { isWalletAddress } from './solana'
+import { isSolanaAddress, isWalletAddress } from './solana'
 import type { CoinGecko } from './types'
 import { verifyMint } from './verify'
 import { walletCard } from './wallet'
@@ -16,7 +19,7 @@ const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 
 class HttpError extends Error {
   constructor(
-    public readonly status: 400 | 404 | 429 | 502 | 503 | 504,
+    public readonly status: 400 | 404 | 409 | 429 | 502 | 503 | 504,
     public readonly code: string,
     message: string,
   ) {
@@ -32,6 +35,8 @@ function requireMint(value: string | undefined): string {
 export interface AppDeps {
   /** Absent when the faucet wallet isn't configured. */
   faucet?: Faucet
+  /** Absent when the bot wallet isn't configured. */
+  practice?: PracticeChain
   now?: () => number
 }
 
@@ -41,6 +46,11 @@ const DAY_MS = 24 * 60 * 60 * 1000
 export function createApp(cg: CoinGecko, deps: AppDeps = {}): Hono {
   const app = new Hono()
   const faucetLimit = createLimiter({ perKeyWindowMs: DAY_MS, totalMax: 30, totalWindowMs: 60 * 60 * 1000, now: deps.now })
+
+  const HOUR_MS = 60 * 60 * 1000
+  const startLimit = createLimiter({ perKeyWindowMs: 60_000, totalMax: 40, totalWindowMs: HOUR_MS, now: deps.now })
+  const releaseLimit = createLimiter({ perKeyWindowMs: 10_000, totalMax: 80, totalWindowMs: HOUR_MS, now: deps.now })
+  const nowSecs = () => Math.floor((deps.now?.() ?? Date.now()) / 1000)
 
   app.get('/api/health', (c) => c.json({ ok: true, source: 'CoinGecko' }))
 
@@ -126,6 +136,82 @@ export function createApp(cg: CoinGecko, deps: AppDeps = {}): Hono {
       claim.release()
       console.error('faucet failed', error instanceof Error ? error.message : 'unknown')
       throw new HttpError(502, 'FAUCET_FAILED', 'The faucet transaction failed. Please try again.')
+    }
+  })
+
+  app.get('/api/replay/:id', (c) => {
+    const id = c.req.param('id')
+    const t = Number(c.req.query('t') ?? 0)
+    if (!Number.isInteger(t) || t < 0) throw new HttpError(400, 'BAD_STEP', 't must be a step number, 0 or higher')
+    const replay = findReplay(id)
+    if (!replay) throw new HttpError(404, 'NO_REPLAY', id === 'latest' ? 'No rug has been recorded yet' : 'No such replay')
+    return c.json(replayStep(replay, t))
+  })
+
+  function practiceChain(): PracticeChain {
+    if (!deps.practice) throw new HttpError(503, 'NOT_CONFIGURED', 'The practice bot is not set up on this server')
+    return deps.practice
+  }
+
+  const practiceFailed = (step: string, error: unknown): HttpError => {
+    console.error(`practice ${step} failed`, error instanceof Error ? error.message : 'unknown')
+    return new HttpError(502, 'PRACTICE_FAILED', `The practice bot could not ${step} on devnet. Please try again.`)
+  }
+
+  app.post('/api/practice/start', async (c) => {
+    const chain = practiceChain()
+    const body = (await c.req.json().catch(() => null)) as { buyer?: unknown } | null
+    const buyer = body?.buyer
+    if (!isWalletAddress(buyer) || buyer === chain.bot) throw new HttpError(400, 'BAD_ADDRESS', 'buyer must be your Solana wallet address')
+
+    const open = await openPracticeTrade(chain, buyer, nowSecs()).catch((e) => {
+      throw practiceFailed('read your trades', e)
+    })
+    if (open) return c.json(open)
+
+    const claim = startLimit.take(buyer)
+    if (!claim.ok) {
+      const message = claim.reason === 'key' ? `The bot just locked a trade for this wallet. Try again in ${claim.retryAfterSec} s.` : 'The practice bot is busy. Try again in a few minutes.'
+      throw new HttpError(429, 'RATE_LIMITED', message)
+    }
+    try {
+      const reference = await verifyMint(cg, USDT_MINT)
+      if (reference.status !== 'VERIFIED')
+        throw new HttpError(502, 'UNVERIFIED_REFERENCE', 'CoinGecko could not verify the practice trade’s USDT reference')
+      await sweepExpired(chain, nowSecs()).catch(() => 0) // housekeeping: never in the way of a new trade
+      const trade = await lockPracticeTrade(cg, chain, buyer, nowSecs())
+      if (!trade) throw new HttpError(502, 'NO_NGN_RATE', 'CoinGecko could not provide the naira rate right now')
+      return c.json(trade)
+    } catch (error) {
+      claim.release()
+      if (error instanceof HttpError || error instanceof CgError) throw error
+      throw practiceFailed('lock the trade', error)
+    }
+  })
+
+  app.post('/api/practice/release', async (c) => {
+    const chain = practiceChain()
+    const body = (await c.req.json().catch(() => null)) as { trade?: unknown; qrPayload?: unknown } | null
+    const { trade, qrPayload } = body ?? {}
+    if (!isSolanaAddress(trade)) throw new HttpError(400, 'BAD_TRADE', 'trade must be a trade address')
+    if (typeof qrPayload !== 'string' || qrPayload.length > 1000) throw new HttpError(400, 'BAD_PAYLOAD', 'qrPayload must be the text of your release code')
+
+    const outcome = await checkPracticeRelease(chain, trade, qrPayload, nowSecs()).catch((e) => {
+      throw practiceFailed('read the trade', e)
+    })
+    if (outcome.status === 'not-practice') throw new HttpError(404, 'NOT_PRACTICE', 'That is not a practice trade')
+    if (outcome.status === 'refused') {
+      const message = outcome.checks.find((check) => check.problem)?.problem ?? 'The code did not pass the checks'
+      return c.json({ error: { code: 'CODE_REFUSED', message }, checks: outcome.checks }, 409)
+    }
+    const claim = releaseLimit.take(outcome.buyer)
+    if (!claim.ok) throw new HttpError(429, 'RATE_LIMITED', `The bot is already releasing for this wallet. Try again in ${claim.retryAfterSec} s.`)
+    try {
+      const sent = await outcome.release()
+      return c.json({ ...sent, checks: outcome.checks })
+    } catch (error) {
+      claim.release()
+      throw practiceFailed('release the tokens', error)
     }
   })
 

@@ -169,7 +169,7 @@ export interface CoinGeckoOptions {
   now?: () => number
 }
 
-export function createCoinGecko(opts: CoinGeckoOptions): CoinGecko {
+export function createCoinGeckoGet(opts: CoinGeckoOptions) {
   if (!opts.apiKey) throw new Error('COINGECKO_API_KEY is not set')
   const base = opts.baseUrl ?? COINGECKO_BASE_URL
   const ttl = opts.ttlMs ?? CACHE_TTL_MS
@@ -178,7 +178,7 @@ export function createCoinGecko(opts: CoinGeckoOptions): CoinGecko {
   const cache = new Map<string, { expires: number; value: Promise<Raw> }>()
 
   /** GET with a 30 s cache. Returns null on 404 (CoinGecko doesn't know the thing). */
-  function get(path: string): Promise<Raw | null> {
+  return function get(path: string): Promise<Raw | null> {
     const hit = cache.get(path)
     if (hit && hit.expires > now()) return hit.value
     const value = (async (): Promise<Raw | null> => {
@@ -204,7 +204,10 @@ export function createCoinGecko(opts: CoinGeckoOptions): CoinGecko {
     value.catch(() => cache.delete(path)) // never cache failures
     return value
   }
+}
 
+export function createCoinGecko(opts: CoinGeckoOptions): CoinGecko {
+  const get = createCoinGeckoGet(opts)
   const enc = encodeURIComponent
 
   return {

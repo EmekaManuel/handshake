@@ -14,7 +14,8 @@
     "@solana/spl-token": "^0.4.15",
     "@solana/web3.js": "^1.99.0",
     "bs58": "^6.0.0",
-    "hono": "^4.13.23"
+    "hono": "^4.13.23",
+    "tweetnacl": "^1.0.3"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

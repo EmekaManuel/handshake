@@ -25,6 +25,7 @@ export function AlarmSheet({
   ringing,
   facts,
   actions,
+  footer = 'Nothing moves until you both agree. The coins stay locked.',
   children,
 }: PropsWithChildren<{
   kicker: string
@@ -33,6 +34,7 @@ export function AlarmSheet({
   ringing: boolean
   facts?: { label: string; value: string }[]
   actions: ReactNode
+  footer?: string
 }>) {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
@@ -84,7 +86,7 @@ export function AlarmSheet({
         {children}
         <View style={{ gap: space[2] }}>{actions}</View>
         <T center color="ink-muted" v="caption">
-          Nothing moves until you both agree. The coins stay locked.
+          {footer}
         </T>
       </View>
     </ScrollView>

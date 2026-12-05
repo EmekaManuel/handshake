@@ -2,11 +2,12 @@
   "name": "handshake-scripts",
   "private": true,
   "type": "module",
-  "description": "One-off devnet scripts: mint the hUSDT test token, fund the bot and faucet wallets",
+  "description": "One-off scripts: mint the hUSDT test token, fund the bot and faucet wallets, record a rug replay",
   "scripts": {
     "mint-test-token": "tsx mint-test-token.ts",
     "fund": "tsx fund.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "record-replay": "tsx record-replay.ts"
   },
   "dependencies": {
     "@solana/spl-token": "^0.4.15",
