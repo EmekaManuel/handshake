@@ -42,7 +42,9 @@ export function TradeList({ owner }: { owner: PublicKey }) {
       {trades.isError ? (
         <Problem message="Couldn’t read trades from devnet." onRetry={() => void trades.refetch()} />
       ) : null}
-      {trades.data?.length === 0 ? <T color="ink-muted">No open trades. Trades you sell or buy appear here.</T> : null}
+      {!trades.isError && trades.data?.length === 0 ? (
+        <T color="ink-muted">No open trades. Trades you sell or buy appear here.</T>
+      ) : null}
       {sorted.map((t) => (
         <Row alarm={alarmed.has(t.address)} key={t.address} now={now} selling={t.seller === me} trade={t} />
       ))}

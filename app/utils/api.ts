@@ -109,26 +109,59 @@ export interface WalletCard {
 
 export class ApiError extends Error {}
 
+/** The request got no answer at all, so trying again can help. */
+export class UnreachableError extends ApiError {}
+
+/** For a request made just as the phone's network comes back, such as on returning from the wallet. */
+export async function retryUnreachable<T>(request: () => Promise<T>, attempts = 4, waitMs = 1_000): Promise<T> {
+  for (let left = attempts - 1; ; left--) {
+    try {
+      return await request()
+    } catch (error) {
+      if (!(error instanceof UnreachableError) || left <= 0) throw error
+      await new Promise((resolve) => setTimeout(resolve, waitMs))
+    }
+  }
+}
+
 export const apiGet = <T>(path: string, signal?: AbortSignal): Promise<T> => request<T>(path, { signal })
 
 export const apiPost = <T>(path: string, body: unknown): Promise<T> =>
   request<T>(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
 
+/** Long enough for the practice bot to lock on devnet; short enough that no spinner runs for ever. */
+export const REQUEST_TIMEOUT_MS = 45_000
+
 async function request<T>(path: string, init: RequestInit): Promise<T> {
   if (!API_URL) throw new ApiError('EXPO_PUBLIC_API_URL is not set, so the app does not know where the backend is')
-  let res: Response
+  // React Native's fetch has no timeout of its own.
+  const controller = new AbortController()
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, REQUEST_TIMEOUT_MS)
+  const cancel = () => controller.abort()
+  init.signal?.addEventListener('abort', cancel)
   try {
-    res = await fetch(API_URL + path, init)
-  } catch {
+    if (init.signal?.aborted) cancel()
+    const res = await fetch(API_URL + path, { ...init, signal: controller.signal })
+    const body: unknown = await res.json().catch(() => null)
+    if (!res.ok) {
+      const message = (body as { error?: { message?: string } } | null)?.error?.message
+      throw new ApiError(message ?? `The Handshake server returned an error (${res.status}). Try again.`)
+    }
+    if (body === null) throw new ApiError('The Handshake server sent a reply that couldn’t be read. Try again.')
+    return body as T
+  } catch (error) {
     if (init.signal?.aborted) throw new ApiError('Cancelled')
-    throw new ApiError('Could not reach the Handshake server. Check your connection.')
+    if (timedOut) throw new ApiError('The Handshake server took too long to answer. Try again.')
+    if (error instanceof ApiError) throw error
+    throw new UnreachableError('Could not reach the Handshake server. Check your connection.')
+  } finally {
+    clearTimeout(timer)
+    init.signal?.removeEventListener('abort', cancel)
   }
-  const body: unknown = await res.json().catch(() => null)
-  if (!res.ok) {
-    const message = (body as { error?: { message?: string } } | null)?.error?.message
-    throw new ApiError(message ?? `The server returned ${res.status}`)
-  }
-  return body as T
 }
 
 export const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/

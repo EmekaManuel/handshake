@@ -1,6 +1,7 @@
 import { PublicKey, TransactionMessage, VersionedTransaction } from '@solana/web3.js'
 import { createMemoInstruction } from '@solana/spl-memo'
 import { useMobileWallet } from '@wallet-ui/react-native-web3js'
+import { whenAppActive } from '@/utils/when-app-active'
 import { AppActionButton } from '@/components/app-action-button'
 
 export function AccountFeatureSignTransaction({ address }: { address: PublicKey }) {
@@ -27,6 +28,7 @@ export function AccountFeatureSignTransaction({ address }: { address: PublicKey 
 
         const signature = await signAndSendTransactions(transaction, minContextSlot)
 
+        await whenAppActive()
         await connection.confirmTransaction({ signature, ...latestBlockhash }, 'confirmed')
 
         return { description: `Signature: ${signature}`, status: 'success', title: 'Send transaction' } as const

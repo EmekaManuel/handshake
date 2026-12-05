@@ -3,8 +3,10 @@ import { Button } from '@/components/ds/button'
 import { Note } from '@/components/ds/card'
 import type { Trade } from '@/features/escrow/escrow-client'
 import { useRefreshChain } from '@/features/escrow/use-trades'
-import { apiPost } from '@/utils/api'
+import { apiPost, retryUnreachable } from '@/utils/api'
+import { whenAppActive } from '@/utils/when-app-active'
 import { signingProblem, useSignReleaseCodes } from './use-sign-release-codes'
+import { formatError } from '@/utils/format-error'
 
 export function PracticeRelease({ trade }: { trade: Trade }) {
   const signReleaseCodes = useSignReleaseCodes(trade)
@@ -15,13 +17,16 @@ export function PracticeRelease({ trade }: { trade: Trade }) {
         throw new Error(signingProblem(error))
       })
       if (!code) throw new Error('The wallet returned no signed code.')
-      return apiPost<{ confirmed: boolean }>('/api/practice/release', { trade: trade.address, qrPayload: code.text })
+      await whenAppActive()
+      return retryUnreachable(() =>
+        apiPost<{ confirmed: boolean }>('/api/practice/release', { trade: trade.address, qrPayload: code.text }),
+      )
     },
     onSettled: () => void refresh(),
   })
   return (
     <>
-      {release.error ? <Note tone="alarm">{release.error.message}</Note> : null}
+      {release.error ? <Note tone="alarm">{formatError(release.error)}</Note> : null}
       {release.data ? <Note tone="neutral">Release sent to devnet. Waiting for the trade to update.</Note> : null}
       <Button
         disabled={release.data?.confirmed}

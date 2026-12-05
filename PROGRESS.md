@@ -294,6 +294,36 @@ The redeploy still returned HTTP 500 with `ERR_REQUIRE_ESM`: `rpc-websockets` (u
 
 **App against the live API (5 Dec 2026, debug build on the emulator, Fake Wallet):** `app/.env` (not committed) now has `EXPO_PUBLIC_API_URL=https://handshake-api-seven.vercel.app`; Metro restarted with `--clear`, the local server stopped and the emulator's 8787 forward removed. Faucet sent funds; the practice bot locked 25 hUSDT; the replay raised `PRICE_MOVE` and `LIQUIDITY_PULLED` and reached reading 10; signing released the trade (balance 100 → 125 hUSDT). New trade showed Verified USDT with its rate, and the demo fake USDT was blocked. The standalone replay loaded. The app was not reinstalled or its data cleared.
 
+## Phase 8 hardening and release APK (5–6 Dec 2026) — DONE
+
+### Fixed
+- **Release failed after signing (release build).** The wallet can hand back a signature while Handshake is still behind it, and Android refuses a background app the network (`resolv: network access blocked` in logcat). The practice release failed with "Could not reach the Handshake server". It now waits until the app is in front and retries a request that got no answer; background polling stops too (`focusManager`). Retested with the wallet held open for 30–45 s.
+- **Sign In (wallet tools) never worked:** "Cannot read property 'host' of undefined". The library reads `window.location` when no domain is passed. It now passes one.
+- Requests to the backend had no timeout. They now give up after 45 s, and a reply that can't be read is an error.
+- Wallet and devnet errors (no wallet installed, declined, 429, offline, expired transaction) now read as sentences (`utils/format-error.ts`).
+- Home no longer says "No open trades" under "Couldn't read trades from devnet". The trade room says so when a closed trade's history can't be read.
+- Practice shows its three steps, says what to do in the trade room, and confirms completion.
+- The alarm sheet now shows the CoinGecko credit even while the current rate is loading.
+- The replay advances every 2 s, as briefed. `AppConfig.uri` is the API's address instead of `example.com`. The wallet identity is still name only: adding the address made Fake Wallet show "Verification failed".
+
+### Checks
+App type check, lint, Prettier and 27 tests passed; the 100 backend tests passed (backend unchanged). No CoinGecko, bot or faucet key in the repo files, git history or release APK.
+
+### Release APK on a wiped emulator (Fake Wallet, live API, devnet)
+Built with `assembleRelease` for arm64-v8a, armeabi-v7a and x86_64 (about 130 MB), signed with the **Android debug key**. Final build SHA-256 `e5e680cd70479c9d26135a8134a4b383323c42417b1a1dd1683fe0b25e728869`.
+
+| Check | Result | Build |
+| --- | --- | --- |
+| Install, connect, faucet, practice, replay (`PRICE_MOVE`, `LIQUIDITY_PULLED`, sound, vibration, notification), release; balance 100 → 125 hUSDT | pass | after the network fix |
+| Fresh install, connect, practice, replay, release | pass | one message-only change later |
+| Fresh install, connect, Sign In, sign test message, practice release (replay not replayed) | pass | final |
+| No wallet installed; connect declined; signature declined; offline home, practice and New trade | readable messages | first release build |
+| Send transaction (wallet tool) | pass when approved promptly; failed once after about 50 s in the wallet (expired) | after the network fix |
+| Verified USDT with 7-day range; fake USDT blocked; unlisted token; trust card for an active wallet | pass | after the network fix |
+| Real lock, live watchdog, re-quote offer, reclaim after expiry | pass | after the network fix (reclaim one build later) |
+
+Against the live API, verify, quote, risk, watch and the wallet card gave the same results on two runs.
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
@@ -306,6 +336,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 cd app && npx expo start --dev-client && adb reverse tcp:8081 tcp:8081
 cd app && npm test                            # app unit tests
 cd app && npx expo prebuild -p android        # after changing app.json plugins, icons or sounds
+cd app/android && NODE_ENV=production CMAKE_BUILD_PARALLEL_LEVEL=3 ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --max-workers=3
 # Let the emulator camera "see" a QR: put a screenshot of it on the virtual wall, open a scanner,
 # then walk the camera there (once). If it reads the previous picture, scan again.
 adb emu virtualscene-image wall /absolute/path/to/qr.png
@@ -314,15 +345,15 @@ adb emu automation play $ANDROID_HOME/emulator/resources/macros/Walk_to_image_ro
 The first native build is slow and memory hungry (this Mac has 16 GB). Close other apps first; later builds take under a minute.
 
 ## Next
-1. Build the release APK against the deployed backend, then test install, connect, sign, and the end-to-end demo with that build.
+1. Phase 9: README, screenshots, GitHub release with the APK, demo script, secret scan of the history.
+2. Decide the signing key before publishing the APK.
+3. Try the release APK on a physical phone.
 
 ## Decisions
 - Template `expo-web3js-minimal` over `expo-web3js-wallet`: smaller, already has MWA connect and sign, and has no `react-native-webview` dependency.
 - Solana Mobile agent skills were installed by the template into `app/.agents/skills`.
 
 ## Known issues
-- `AppConfig.uri` is still the template's `https://example.com` (used by the Sign In button).
-- The replay advances every 1.2 s (`STEP_MS` in `replay-player.tsx`); the phase brief asked for 2 s.
 - Faucet limits live in memory, so they reset on restart and are per instance on serverless hosting. Keep the faucet wallet's balance small, or add a shared store before judging.
 - A trust card costs up to about 32 CoinGecko calls. There is only the 30 s cache and no rate limit on `/api/wallet`.
 - CoinGecko reports authorities as present or revoked, so a handover from one key to another raises no alarm.
@@ -330,5 +361,9 @@ The first native build is slow and memory hungry (this Mac has 16 GB). Close oth
 - The template's wallet tools (Sign In, Send Transaction and so on) are still on Home, folded under "Wallet tools".
 - A token with only some checks missing still gets a score; `missing` lists what was not checked, and the app shows "Not fully checked" when nothing was deducted.
 - The looping alarm inside the app plays on the media volume; the notification uses the alarm volume. With media muted, the sheet only vibrates.
-- No release APK yet, and nothing has run on a physical phone.
+- Nothing has run on a physical phone. Two-phone release was not rerun on the release APK, and the camera scan was last tested in Phase 6.
+- The release APK is signed with the Android debug key.
+- A transaction expires if the wallet stays open for about a minute; the app explains it and the user retries.
+- The credit reads "Data from CoinGecko" as in the brief. CoinGecko's attribution guide lists "Data provided by", "Price data by", "Source:" and "Powered by CoinGecko API", and for on-chain data names GeckoTerminal.
+- The unlisted demo token's symbol is "Jesus", and it scores "Low" risk (70).
 - Emulator only: if Gboard opens its stylus tutorial, run `adb shell settings put secure stylus_handwriting_enabled 0`.

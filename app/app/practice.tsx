@@ -39,11 +39,11 @@ function PracticeSession({ buyer }: { buyer: string | undefined }) {
         <T accessibilityRole="header" v="headline">
           Try a trade with the bot
         </T>
-        <T>
-          The bot locks 25 hUSDT on devnet. You can try the watchdog with a replay, then sign to receive the tokens.
-        </T>
+        <T>1. The bot locks 25 hUSDT for you in escrow on devnet.</T>
+        <T>2. Play a replay of a real rug and watch the alarm fire.</T>
+        <T>3. Sign a release code in your wallet and receive the tokens.</T>
         <T color="ink-muted" v="body-sm">
-          No cash changes hands.
+          No test funds needed, and no cash changes hands.
         </T>
       </Card>
       {start.error ? <Problem message={start.error.message} /> : null}

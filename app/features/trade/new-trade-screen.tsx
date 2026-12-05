@@ -27,6 +27,7 @@ import { MINT_RE } from '@/utils/api'
 import { short } from '@/utils/format'
 import { USDT_MINT } from '@/utils/mints'
 import { parseWalletAddress } from '@/utils/solana-address'
+import { formatError } from '@/utils/format-error'
 
 // Demo shortcuts: a real mainnet look-alike (symbol USDT, wrong mint) and a young, unlisted long-tail token.
 const FAKE_USDT = 'HBiHPHC6JFCE3cfCrERiFnJUVTzGErhZm9RmsTtzDJUb'
@@ -248,7 +249,7 @@ export function NewTradeScreen() {
 
         {buyer && buyer !== seller ? <TrustCard address={buyer} role="Buyer" /> : null}
 
-        {lock.error ? <Note tone="alarm">{lock.error.message}</Note> : null}
+        {lock.error ? <Note tone="alarm">{formatError(lock.error)}</Note> : null}
         {lock.error && sentTrade ? (
           <Button
             onPress={() => router.replace({ pathname: '/trade/[pda]', params: { pda: sentTrade } })}

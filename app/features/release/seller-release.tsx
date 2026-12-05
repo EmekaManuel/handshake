@@ -17,6 +17,7 @@ import { useNow } from '@/utils/use-now'
 import { CashAmount } from './cash-amount'
 import { CheckList } from './check-list'
 import { secondsLeft, verifyRelease } from './release-qr'
+import { formatError } from '@/utils/format-error'
 
 const nowSecs = () => Math.floor(Date.now() / 1000)
 
@@ -118,7 +119,7 @@ export function SellerRelease({
         {scan.isPending ? <Loading label="Checking the code against devnet…" /> : null}
         {scan.isError ? (
           <Problem
-            message={`Couldn’t read the trade from devnet. ${scan.error.message}`}
+            message={`Couldn’t read the trade from devnet. ${formatError(scan.error)}`}
             onRetry={() => scan.mutate(scan.variables)}
           />
         ) : null}
@@ -139,7 +140,7 @@ export function SellerRelease({
           </Note>
         ) : null}
         {verdict?.ok ? <CashAmount label="Count this cash before you release" terms={terms} trade={trade} /> : null}
-        {release.error ? <Note tone="alarm">{release.error.message}</Note> : null}
+        {release.error ? <Note tone="alarm">{formatError(release.error)}</Note> : null}
       </FullScreen>
     </>
   )

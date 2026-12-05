@@ -1,5 +1,6 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query'
 import { PropsWithChildren } from 'react'
+import { AppState } from 'react-native'
 import { NetworkProvider } from '@/features/network/network-provider'
 import { MobileWalletProvider } from '@wallet-ui/react-native-web3js'
 import { useNetwork } from '@/features/network/use-network'
@@ -8,6 +9,13 @@ import { authorizationCache } from '@/features/wallet/authorization-cache'
 
 const identity = { name: AppConfig.name }
 const queryClient = new QueryClient()
+
+// Polling stops while the app is behind the wallet or another app, where Android blocks its network.
+focusManager.setEventListener((setFocused) => {
+  const subscription = AppState.addEventListener('change', (state) => setFocused(state === 'active'))
+  return () => subscription.remove()
+})
+
 export function AppProviders({ children }: PropsWithChildren) {
   return (
     <QueryClientProvider client={queryClient}>

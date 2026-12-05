@@ -9,7 +9,9 @@ export function AccountFeatureSignIn({ address }: { address: PublicKey }) {
   return (
     <AppActionButton
       onPress={async () => {
-        await signIn({ address: address.toString(), uri: AppConfig.uri })
+        // Without a domain the library reads `window.location`, which a native app doesn't have.
+        const domain = AppConfig.uri.replace('https://', '')
+        await signIn({ address: address.toString(), domain, uri: AppConfig.uri })
         return { description: `Signed in with ${address.toString()}`, status: 'success', title: 'Sign In' } as const
       }}
       title="Sign In"

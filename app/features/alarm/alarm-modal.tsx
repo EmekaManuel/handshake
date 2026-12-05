@@ -20,6 +20,7 @@ import { useNow } from '@/utils/use-now'
 import { ActiveAlarm, alarmStore, useActiveAlarm } from './alarm-store'
 import { alarmTitle, dismissAlarmNotification } from './notifications'
 import { useRinger } from './use-ringer'
+import { formatError } from '@/utils/format-error'
 
 function percentChange(from: number, to: number): string {
   const percent = ((to / from - 1) * 100).toFixed(1)
@@ -159,7 +160,7 @@ function Alarm({ alarm }: { alarm: ActiveAlarm }) {
       ringing={alarm.ringing}
       title={alarmTitle(alarm.events.map((e) => e.type))}
     >
-      {facts ? <Attribution /> : null}
+      <Attribution />
       {!open ? (
         <Note icon="check" tone="neutral">
           This trade is already closed.
@@ -201,8 +202,8 @@ function Alarm({ alarm }: { alarm: ActiveAlarm }) {
           {amount === null ? 'tokens' : `${tokens(amount)} ${TEST_TOKEN_SYMBOL}`} in the trade room.
         </Note>
       ) : null}
-      {requote.error ? <Note tone="alarm">{requote.error.message}</Note> : null}
-      {walk.error ? <Note tone="alarm">{walk.error.message}</Note> : null}
+      {requote.error ? <Note tone="alarm">{formatError(requote.error)}</Note> : null}
+      {walk.error ? <Note tone="alarm">{formatError(walk.error)}</Note> : null}
     </AlarmSheet>
   )
 }

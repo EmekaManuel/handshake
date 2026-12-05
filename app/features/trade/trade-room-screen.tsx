@@ -34,6 +34,7 @@ import { space } from '@/theme'
 import { VerifyResult, apiGet } from '@/utils/api'
 import { clock, nairaRate, nairaTotal, short, timeOfDay, tokens } from '@/utils/format'
 import { useNow } from '@/utils/use-now'
+import { formatError } from '@/utils/format-error'
 
 type Status = 'locked' | 'expired' | Outcome
 
@@ -126,6 +127,8 @@ export function TradeRoomScreen({
       {!status ? (
         trade.isError ? (
           <Problem message="Couldn’t read the trade from devnet. Retrying…" />
+        ) : trade.data === null && outcome.isError ? (
+          <Problem message="Couldn’t read this trade’s history from devnet. Retrying…" />
         ) : trade.data === null ? (
           <Loading label="No trade at this address yet. Still looking…" />
         ) : (
@@ -138,9 +141,17 @@ export function TradeRoomScreen({
       ) : null}
       {practice && status === 'locked' ? (
         <>
-          <Note tone="neutral">The bot is the seller. The replay uses a past event. No cash changes hands.</Note>
+          <Note icon="help" tone="neutral">
+            The bot is the seller. Step 1: scroll down and tap Play replay to watch the alarm fire on a past rug. Step
+            2: tap Sign and release with bot to receive the tokens. No cash changes hands.
+          </Note>
           <ReplayPlayer />
         </>
+      ) : null}
+      {practice && status === 'released' ? (
+        <Note icon="check" tone="brand">
+          Practice complete. The tokens are in your wallet: check the balance on the home screen.
+        </Note>
       ) : null}
       {trade.data && terms.data?.pending ? <Offer terms={terms.data} trade={trade.data} /> : null}
       {details && !practice ? <WatchdogPanel locked={status === 'locked'} terms={terms.data} trade={address} /> : null}
@@ -175,7 +186,7 @@ function Amount({
   const doing =
     party === 'seller' ? `Selling ${what} for` : party === 'buyer' ? `Buying ${what} for` : `${what} in escrow`
   if (!terms.data) {
-    if (terms.isError) return <Problem message={terms.error.message} onRetry={() => void terms.refetch()} />
+    if (terms.isError) return <Problem message={formatError(terms.error)} onRetry={() => void terms.refetch()} />
     return <Loading label="Reading the agreed terms…" />
   }
   const { ngnPerToken, agreedAt } = terms.data
@@ -289,7 +300,7 @@ function Actions({
 
   return (
     <>
-      {error ? <Note tone="alarm">{error.message}</Note> : null}
+      {error ? <Note tone="alarm">{formatError(error)}</Note> : null}
       {step?.kind === 'accept' ? (
         <Button
           disabled={busy}

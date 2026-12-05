@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { formatError } from '../../utils/format-error'
+
+const says = (message: string, expected: RegExp) => assert.match(formatError(new Error(message)), expected)
+
+test('wallet refusals are explained', () => {
+  says('-3/sign request declined', /declined the request in your wallet/)
+  says('-1/authorization request failed', /didn’t authorize/)
+  says('Found no installed wallet that supports the mobile wallet protocol.', /No compatible wallet/)
+  says('java.util.concurrent.CancellationException', /closed before finishing/)
+  says('-2/payloads invalid for signing', /couldn’t send the transaction/)
+})
+
+test('devnet trouble is explained', () => {
+  says('failed to get recent blockhash: TypeError: Network request failed', /Couldn’t reach Solana devnet/)
+  says('429 Too Many Requests: {"jsonrpc":"2.0"}', /Devnet is busy/)
+  says('Signature has expired: block height exceeded.', /expired/)
+})
+
+test('the app’s own messages pass through unchanged', () => {
+  for (const message of [
+    'Not enough hUSDT for this trade.',
+    'The Handshake server took too long to answer. Try again.',
+    'Cancelled',
+    'Could not reach the Handshake server. Check your connection.',
+  ])
+    assert.equal(formatError(new Error(message)), message)
+})
+
+test('the server client gives up, and never returns an unreadable reply', async (t) => {
+  process.env.EXPO_PUBLIC_API_URL = 'https://api.test'
+  const { REQUEST_TIMEOUT_MS, apiGet } = await import('../../utils/api')
+  const reply = (body: string, status = 200) =>
+    t.mock.method(globalThis, 'fetch', async () => new Response(body, { status }))
+
+  reply('{"ok":true}')
+  assert.deepEqual(await apiGet('/x'), { ok: true })
+  reply('<html>', 200)
+  await assert.rejects(apiGet('/x'), /couldn’t be read/)
+  reply('A server error has occurred', 500)
+  await assert.rejects(apiGet('/x'), /returned an error \(500\)/)
+  reply('{"error":{"message":"Try again tomorrow."}}', 429)
+  await assert.rejects(apiGet('/x'), /Try again tomorrow/)
+
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  t.mock.method(globalThis, 'fetch', (_: unknown, init: RequestInit) => {
+    return new Promise((_resolve, reject) => init.signal!.addEventListener('abort', () => reject(new Error('aborted'))))
+  })
+  const hung = assert.rejects(apiGet('/x'), /took too long/)
+  t.mock.timers.tick(REQUEST_TIMEOUT_MS)
+  await hung
+  const caller = new AbortController()
+  const cancelled = assert.rejects(apiGet('/x', caller.signal), /Cancelled/)
+  caller.abort()
+  await cancelled
+})
+
+test('a request that got no answer is retried; an answered refusal is not', async () => {
+  const { ApiError, UnreachableError, retryUnreachable } = await import('../../utils/api')
+  let calls = 0
+  const blockedTwice = async () => {
+    if (++calls < 3) throw new UnreachableError('blocked')
+    return 'through'
+  }
+  assert.equal(await retryUnreachable(blockedTwice, 4, 0), 'through')
+  assert.equal(calls, 3)
+  calls = 0
+  const down = async () => {
+    calls++
+    throw new UnreachableError('down')
+  }
+  await assert.rejects(retryUnreachable(down, 4, 0), /down/)
+  assert.equal(calls, 4)
+  calls = 0
+  const refused = async () => {
+    calls++
+    throw new ApiError('refused')
+  }
+  await assert.rejects(retryUnreachable(refused, 4, 0), /refused/)
+  assert.equal(calls, 1)
+})

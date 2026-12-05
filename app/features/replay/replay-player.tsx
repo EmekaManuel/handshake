@@ -13,7 +13,7 @@ import { ReplayResult, apiGet } from '@/utils/api'
 import { timeOfDay } from '@/utils/format'
 import { useAppActive } from '@/utils/use-app-active'
 
-const STEP_MS = 1200
+const STEP_MS = 2000
 
 export function ReplayPlayer() {
   const replay = useQuery({
