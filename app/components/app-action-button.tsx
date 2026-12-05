@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Button, View } from 'react-native'
+import { View } from 'react-native'
 import { AppStatus, AppStatusProps } from '@/components/app-status'
-import { appStyles } from '@/constants/app-styles'
+import { Button, ButtonVariant } from '@/components/ds/button'
+import { space } from '@/theme'
 import { formatError } from '@/utils/format-error'
 
 /**
@@ -12,10 +13,14 @@ export function AppActionButton({
   disabled,
   onPress,
   title,
+  variant = 'secondary',
+  size = 'md',
 }: {
   disabled?: boolean
   onPress: () => Promise<AppStatusProps | void>
   title: string
+  variant?: ButtonVariant
+  size?: 'lg' | 'md'
 }) {
   const [isLoading, setIsLoading] = useState(false)
   const [status, setStatus] = useState<AppStatusProps | null>(null)
@@ -36,9 +41,16 @@ export function AppActionButton({
   }
 
   return (
-    <View style={appStyles.stack}>
-      <Button disabled={disabled || isLoading} onPress={() => void submit()} title={isLoading ? 'Working...' : title} />
+    <View style={{ gap: space[2] }}>
       {status ? <AppStatus {...status} /> : null}
+      <Button
+        disabled={disabled}
+        loading={isLoading}
+        onPress={() => void submit()}
+        size={size}
+        title={title}
+        variant={variant}
+      />
     </View>
   )
 }

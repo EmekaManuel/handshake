@@ -3,11 +3,12 @@
 import { BN, EventParser, Program } from '@anchor-lang/core'
 import { createMemoInstruction } from '@solana/spl-memo'
 import { ASSOCIATED_TOKEN_PROGRAM_ID, TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-token'
-import { Connection, PublicKey, TransactionInstruction } from '@solana/web3.js'
+import { Connection, PublicKey, SystemProgram, TransactionInstruction } from '@solana/web3.js'
 import type { HandshakeEscrow } from '@/idl/handshake_escrow'
 import idl from '@/idl/handshake_escrow.json'
 import { PROGRAM_ID } from './config'
 import { TradeMemo, encodeTradeMemo, parseTradeMemo } from './memo'
+import { RateMessage, encodeRequote, parseRequote } from './requote'
 
 export interface Trade {
   address: string
@@ -143,11 +144,54 @@ export async function fetchTradesFor(connection: Connection, owner: PublicKey): 
   return [...byAddress.values()].sort((a, b) => a.expiryTs - b.expiryTs)
 }
 
-/** The memo from the oldest transaction on the trade address, which is the lock itself. */
-export async function fetchTradeMemo(connection: Connection, address: string): Promise<TradeMemo | null> {
-  const history = await connection.getSignaturesForAddress(new PublicKey(address), { limit: 1000 }, 'confirmed')
-  const oldest = [...history].reverse().find((s) => !s.err)
-  return parseTradeMemo(oldest?.memo)
+/**
+ * One side's offer, or acceptance, of a new rate. The zero-lamport transfer moves nothing; it lists the
+ * transaction under the trade address, where the other phone looks for it.
+ */
+export function buildRequote(signer: PublicKey, trade: string, rate: string): TransactionInstruction[] {
+  return [
+    SystemProgram.transfer({ fromPubkey: signer, toPubkey: new PublicKey(trade), lamports: 0 }),
+    createMemoInstruction(encodeRequote(trade, rate), [signer]),
+  ]
+}
+
+// Who signed a confirmed transaction never changes, so each is only fetched once.
+const signersBySignature = new Map<string, string[]>()
+
+async function signersOf(connection: Connection, signature: string): Promise<string[]> {
+  const known = signersBySignature.get(signature)
+  if (known) return known
+  const tx = await connection.getTransaction(signature, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 })
+  // Skipping one would quietly put an older rate back in force.
+  if (!tx) throw new Error('Devnet has not returned a signed re-quote yet')
+  const { message } = tx.transaction
+  const signers = message.staticAccountKeys.slice(0, message.header.numRequiredSignatures).map((k) => k.toBase58())
+  signersBySignature.set(signature, signers)
+  return signers
+}
+
+/**
+ * What the trade address has been told: the lock memo (its oldest transaction) and, if the parties are
+ * known, the re-quotes they signed, oldest first. A memo signed by anyone else is ignored.
+ */
+export async function fetchTradeHistory(
+  connection: Connection,
+  address: string,
+  parties: { seller: string; buyer: string } | null,
+): Promise<{ lock: TradeMemo | null; messages: RateMessage[] }> {
+  const newestFirst = await connection.getSignaturesForAddress(new PublicKey(address), { limit: 1000 }, 'confirmed')
+  const history = newestFirst.reverse().filter((s) => !s.err)
+  const lock = parseTradeMemo(history[0]?.memo)
+  const messages: RateMessage[] = []
+  if (!parties) return { lock, messages }
+  for (const entry of history) {
+    const rate = parseRequote(entry.memo, address)
+    if (!rate) continue
+    const signers = await signersOf(connection, entry.signature)
+    const at = entry.blockTime ?? Math.floor(Date.now() / 1000)
+    for (const by of ['seller', 'buyer'] as const) if (signers.includes(parties[by])) messages.push({ by, rate, at })
+  }
+  return { lock, messages }
 }
 
 /** How a closed trade ended, read from the program's event in its last successful transaction. */

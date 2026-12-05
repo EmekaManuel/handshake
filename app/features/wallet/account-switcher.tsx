@@ -1,6 +1,8 @@
 import { useMobileWallet } from '@wallet-ui/react-native-web3js'
-import { Text, View } from 'react-native'
-import { Chip, colors } from '@/components/ui'
+import { View } from 'react-native'
+import { Choices } from '@/components/ds/choice'
+import { T } from '@/components/ds/text'
+import { space } from '@/theme'
 import { short } from '@/utils/format'
 
 /**
@@ -12,21 +14,20 @@ export function AccountSwitcher() {
   if (!account || !accounts || accounts.length < 2) return null
 
   return (
-    <View style={{ gap: 4 }}>
-      <Text style={{ color: colors.grey }}>Acting as</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {accounts.map((a) => (
-          <Chip
-            key={a.addressBase64}
-            label={short(a.address.toBase58())}
-            onPress={() => {
-              const authToken = store.$authToken.get()
-              if (authToken) void store.persist({ accounts, authToken, selectedAccount: a })
-            }}
-            selected={a.addressBase64 === account.addressBase64}
-          />
-        ))}
-      </View>
+    <View style={{ gap: space[2] }}>
+      <T color="ink-muted" v="label">
+        Acting as
+      </T>
+      <Choices
+        mono
+        onChange={(id) => {
+          const selectedAccount = accounts.find((a) => a.addressBase64 === id)
+          const authToken = store.$authToken.get()
+          if (selectedAccount && authToken) void store.persist({ accounts, authToken, selectedAccount })
+        }}
+        options={accounts.map((a) => ({ value: a.addressBase64, label: short(a.address.toBase58()) }))}
+        value={account.addressBase64}
+      />
     </View>
   )
 }

@@ -1,55 +1,81 @@
 import { PublicKey } from '@solana/web3.js'
+import { useQueries } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
-import { Pressable, Text, View } from 'react-native'
-import { Card, colors, TextLink } from '@/components/ui'
-import { TEST_MINT, TEST_TOKEN_DECIMALS, TEST_TOKEN_SYMBOL } from '@/features/escrow/config'
-import { fromBaseUnits } from '@/features/escrow/amounts'
-import { useMyTrades } from '@/features/escrow/use-trades'
-import { clock, short, tokens } from '@/utils/format'
+import { View } from 'react-native'
+import { Attribution } from '@/components/ds/attribution'
+import { Button } from '@/components/ds/button'
+import { Loading, Problem } from '@/components/ds/card'
+import { T } from '@/components/ds/text'
+import { TradeCard } from '@/components/ds/trade-card'
+import { TEST_TOKEN_SYMBOL } from '@/features/escrow/config'
+import { Trade } from '@/features/escrow/escrow-client'
+import { useMyTrades, useTradeTerms } from '@/features/escrow/use-trades'
+import { tradeTokens } from '@/features/trade/use-requote'
+import { loadAlarmHistory } from '@/features/watchdog/alarm-storage'
+import { space } from '@/theme'
+import { clock, nairaTotal, short, tokens } from '@/utils/format'
 import { useNow } from '@/utils/use-now'
 
 export function TradeList({ owner }: { owner: PublicKey }) {
   const trades = useMyTrades(owner)
-  const router = useRouter()
   const now = useNow()
   const me = owner.toBase58()
+  const open = trades.data ?? []
+  // Alarms this phone has seen and not seen clear.
+  const histories = useQueries({
+    queries: open.map((t) => ({
+      queryKey: ['alarms', t.address],
+      queryFn: () => loadAlarmHistory(t.address),
+      staleTime: Infinity,
+    })),
+  })
+  const alarmed = new Set(open.filter((_, i) => histories[i]?.data?.some((e) => !e.clearedAt)).map((t) => t.address))
+  // Alarms first, then the soonest to expire (the order they arrive in).
+  const sorted = [...open].sort((a, b) => Number(alarmed.has(b.address)) - Number(alarmed.has(a.address)))
 
   return (
-    <Card title="My open trades">
-      {trades.isPending ? <Text style={{ color: colors.grey }}>Looking on devnet…</Text> : null}
-      {trades.isError ? <Text style={{ color: colors.red }}>Couldn’t read trades from devnet.</Text> : null}
-      {trades.data?.length === 0 ? <Text style={{ color: colors.grey }}>None yet.</Text> : null}
-      {trades.data?.map((t) => {
-        const selling = t.seller === me
-        const left = t.expiryTs - now
-        const amount =
-          t.mint === TEST_MINT
-            ? `${tokens(fromBaseUnits(t.amount, TEST_TOKEN_DECIMALS))} ${TEST_TOKEN_SYMBOL}`
-            : 'Other token'
-        return (
-          <Pressable
-            accessibilityRole="button"
-            key={t.address}
-            onPress={() => router.push({ pathname: '/trade/[pda]', params: { pda: t.address } })}
-            style={{ borderColor: '#d1d1d1', borderRadius: 4, borderWidth: 1, gap: 2, padding: 10 }}
-          >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ fontWeight: '700' }}>
-                {selling ? 'Selling' : 'Buying'} {amount}
-              </Text>
-              <Text style={{ color: left > 0 ? colors.green : colors.amber, fontWeight: '700' }}>
-                {left > 0 ? clock(left) : 'Expired'}
-              </Text>
-            </View>
-            <Text style={{ color: colors.grey }}>
-              {selling ? `Buyer ${short(t.buyer)}` : `Seller ${short(t.seller)}`} · trade {short(t.address)}
-            </Text>
-          </Pressable>
-        )
-      })}
-      <View style={{ alignItems: 'center' }}>
-        <TextLink label={trades.isFetching ? 'Refreshing…' : 'Refresh'} onPress={() => void trades.refetch()} />
-      </View>
-    </Card>
+    <View style={{ gap: space[3] }}>
+      <T accessibilityRole="header" v="title">
+        Your trades
+      </T>
+      {trades.isPending ? <Loading label="Looking on devnet…" /> : null}
+      {trades.isError ? (
+        <Problem message="Couldn’t read trades from devnet." onRetry={() => void trades.refetch()} />
+      ) : null}
+      {trades.data?.length === 0 ? <T color="ink-muted">No open trades. Trades you sell or buy appear here.</T> : null}
+      {sorted.map((t) => (
+        <Row alarm={alarmed.has(t.address)} key={t.address} now={now} selling={t.seller === me} trade={t} />
+      ))}
+      {sorted.length > 0 ? <Attribution /> : null}
+      {trades.data ? (
+        <Button
+          icon="refresh"
+          loading={trades.isFetching}
+          onPress={() => void trades.refetch()}
+          size="md"
+          title="Refresh trades"
+          variant="ghost"
+        />
+      ) : null}
+    </View>
+  )
+}
+
+function Row({ trade, selling, alarm, now }: { trade: Trade; selling: boolean; alarm: boolean; now: number }) {
+  const router = useRouter()
+  const terms = useTradeTerms(trade.address, trade, false)
+  const count = tradeTokens(trade)
+  const left = trade.expiryTs - now
+  const naira = count !== null && terms.data ? nairaTotal(count * terms.data.ngnPerToken) : null
+  const time = left > 0 ? `expires in ${clock(left)}` : 'time ran out'
+  return (
+    <TradeCard
+      amount={count === null ? `units of ${short(trade.mint)}` : `${tokens(count)} ${TEST_TOKEN_SYMBOL}`}
+      counterparty={selling ? trade.buyer : trade.seller}
+      onPress={() => router.push({ pathname: '/trade/[pda]', params: { pda: trade.address } })}
+      selling={selling}
+      status={alarm ? 'alarm' : left > 0 ? 'locked' : 'expired'}
+      value={naira ? `${naira} · ${time}` : time}
+    />
   )
 }

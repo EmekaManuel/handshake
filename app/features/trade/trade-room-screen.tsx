@@ -1,41 +1,48 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-web3js'
+import { useIsFocused } from 'expo-router'
 import { useState } from 'react'
-import { Linking, ScrollView, Share, Text } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { CoingeckoAttribution } from '@/components/coingecko-attribution'
+import { Linking, Share, View } from 'react-native'
 import { QrCode } from '@/components/qr-code'
-import { Card, ErrorBox, Loading, PrimaryButton, TextLink, colors } from '@/components/ui'
+import { AddressChip } from '@/components/ds/address-chip'
+import { AmountDisplay } from '@/components/ds/amount-display'
+import { Attribution } from '@/components/ds/attribution'
+import { Badge } from '@/components/ds/badge'
+import { Button } from '@/components/ds/button'
+import { Card, Loading, Note, Problem } from '@/components/ds/card'
+import { Screen } from '@/components/ds/screen'
+import { T } from '@/components/ds/text'
+import { Tone } from '@/components/ds/tone'
+import { TradeProgress } from '@/components/ds/trade-progress'
 import { VerifyBadge } from '@/components/verify-badge'
 import { AccountFeatureConnect } from '@/features/account/account-feature-connect'
-import { fromBaseUnits } from '@/features/escrow/amounts'
-import { TEST_MINT, TEST_TOKEN_DECIMALS, TEST_TOKEN_SYMBOL } from '@/features/escrow/config'
+import { TEST_TOKEN_SYMBOL } from '@/features/escrow/config'
 import { Outcome, Trade, buildCancel, buildReclaim } from '@/features/escrow/escrow-client'
+import { nextStep } from '@/features/escrow/requote'
 import { useSendInstructions } from '@/features/escrow/use-send-instructions'
-import { useRefreshChain, useTrade } from '@/features/escrow/use-trades'
+import { TradeTerms, useRefreshChain, useTrade } from '@/features/escrow/use-trades'
 import { TrustCard } from '@/features/trade/trust-card'
+import { tradeTokens, useCurrentQuote, useParty, useRequote } from '@/features/trade/use-requote'
 import { AccountSwitcher } from '@/features/wallet/account-switcher'
+import { useAlarmHistory } from '@/features/watchdog/use-watchdog'
 import { AlarmHistory, WatchdogPanel } from '@/features/watchdog/watchdog-panel'
+import { space } from '@/theme'
 import { VerifyResult, apiGet } from '@/utils/api'
-import { clock, nairaRate, nairaTotal, short, tokens } from '@/utils/format'
+import { clock, nairaRate, nairaTotal, short, timeOfDay, tokens } from '@/utils/format'
 import { useNow } from '@/utils/use-now'
 
 type Status = 'locked' | 'expired' | Outcome
 
-const statusLooks: Record<Status, { label: string; color: string; note: string }> = {
-  locked: { label: 'Locked', color: colors.green, note: 'The tokens are held in escrow on devnet.' },
+const statusLooks: Record<Status, { label: string; tone: Tone; note: string }> = {
+  locked: { label: 'Locked', tone: 'brand', note: 'The tokens are held in escrow on devnet.' },
   expired: {
     label: 'Expired',
-    color: colors.amber,
+    tone: 'caution',
     note: 'The time ran out. The tokens stay in escrow until reclaimed or cancelled.',
   },
-  released: { label: 'Released', color: colors.green, note: 'The tokens went to the buyer.' },
-  cancelled: {
-    label: 'Cancelled',
-    color: colors.grey,
-    note: 'The buyer cancelled. The tokens went back to the seller.',
-  },
-  reclaimed: { label: 'Reclaimed', color: colors.grey, note: 'The seller took the tokens back after expiry.' },
+  released: { label: 'Released', tone: 'neutral', note: 'The tokens went to the buyer.' },
+  cancelled: { label: 'Cancelled', tone: 'neutral', note: 'The buyer cancelled. The tokens went back to the seller.' },
+  reclaimed: { label: 'Reclaimed', tone: 'neutral', note: 'The seller took the tokens back after expiry.' },
 }
 
 export function tradeLink(address: string) {
@@ -43,13 +50,11 @@ export function tradeLink(address: string) {
 }
 
 export function TradeRoomScreen({ address, showInvite }: { address: string; showInvite: boolean }) {
-  const { trade, outcome, terms } = useTrade(address)
-  const me = useMobileWallet().account?.address.toBase58()
+  const { trade, details, outcome, terms } = useTrade(address)
+  const party = useParty(details)
+  const history = useAlarmHistory(address)
   const now = useNow()
-  // A closed trade's account is gone, so remember what it held while this screen was open.
-  const [lastSeen, setLastSeen] = useState<Trade | null>(null)
-  if (trade.data && trade.data !== lastSeen) setLastSeen(trade.data)
-  const details = trade.data ?? lastSeen
+  const focused = useIsFocused()
 
   const status: Status | null = trade.data
     ? now > trade.data.expiryTs
@@ -57,163 +62,246 @@ export function TradeRoomScreen({ address, showInvite }: { address: string; show
       : 'locked'
     : (outcome.data?.outcome ?? null)
 
+  const amount = tradeTokens(details)
+  const quote = useCurrentQuote(trade.data && focused ? terms.data?.ref : undefined, amount)
+  const alarming = status === 'locked' && !!history.data?.some((e) => !e.clearedAt)
+  const badge: { tone: Tone; label: string; live?: boolean } | null = !status
+    ? null
+    : alarming
+      ? { tone: 'alarm', label: 'Alarm' }
+      : status === 'locked' && focused
+        ? { tone: 'brand', label: 'Watching', live: true }
+        : statusLooks[status]
+
   return (
-    <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
-      <ScrollView contentContainerStyle={{ gap: 12, padding: 12 }}>
-        <AccountSwitcher />
-        {status ? (
-          <Card title="Status">
-            <Text style={{ color: statusLooks[status].color, fontSize: 28, fontWeight: '700' }}>
-              {statusLooks[status].label}
-            </Text>
-            <Text>{statusLooks[status].note}</Text>
-            {trade.data && status === 'locked' ? (
-              <Text style={{ fontSize: 22, fontVariant: ['tabular-nums'], fontWeight: '700' }}>
-                {clock(trade.data.expiryTs - now)} left
-              </Text>
-            ) : null}
-            {outcome.data ? (
-              <TextLink
-                label="View the closing transaction"
-                onPress={() =>
-                  void Linking.openURL(`https://explorer.solana.com/tx/${outcome.data!.signature}?cluster=devnet`)
-                }
-              />
-            ) : null}
-          </Card>
-        ) : trade.isError ? (
-          <ErrorBox message="Couldn’t read the trade from devnet. Retrying…" />
+    <Screen
+      actions={
+        trade.data ? (
+          <Actions expired={status === 'expired'} quote={quote} terms={terms.data} trade={trade.data} />
+        ) : null
+      }
+      right={badge ? <Badge dot label={badge.label} pulse={badge.live} tone={badge.tone} /> : null}
+      title="Trade room"
+    >
+      <AccountSwitcher />
+      {status === 'locked' ? <TradeProgress step={2} /> : status === 'released' ? <TradeProgress step={4} /> : null}
+      {status && status !== 'locked' ? (
+        <Card>
+          <T accessibilityRole="header" v="title">
+            {statusLooks[status].label}
+          </T>
+          <T>{statusLooks[status].note}</T>
+          {outcome.data ? (
+            <Button
+              onPress={() =>
+                void Linking.openURL(`https://explorer.solana.com/tx/${outcome.data!.signature}?cluster=devnet`)
+              }
+              size="md"
+              title="View the closing transaction"
+              variant="secondary"
+            />
+          ) : null}
+        </Card>
+      ) : null}
+      {!status ? (
+        trade.isError ? (
+          <Problem message="Couldn’t read the trade from devnet. Retrying…" />
         ) : trade.data === null ? (
           <Loading label="No trade at this address yet. Still looking…" />
         ) : (
           <Loading label="Reading the trade from devnet…" />
-        )}
+        )
+      ) : null}
 
-        {details ? <WatchdogPanel locked={status === 'locked'} terms={terms.data} trade={address} /> : null}
-        <AlarmHistory trade={address} />
-        {details ? <Parties trade={details} /> : null}
-        {details && (me === details.seller || me === details.buyer) ? (
-          <TrustCard
-            address={me === details.seller ? details.buyer : details.seller}
-            role={me === details.seller ? 'Buyer' : 'Seller'}
-          />
-        ) : null}
-        {details ? <Terms trade={details} terms={terms} /> : null}
-        {trade.data ? <Actions trade={trade.data} expired={status === 'expired'} /> : null}
-        {trade.data && me === trade.data.seller ? <Invite trade={trade.data} initiallyOpen={showInvite} /> : null}
-
-        <Text selectable style={{ color: colors.grey, fontSize: 12, textAlign: 'center' }}>
-          Trade {address}
-        </Text>
-        <CoingeckoAttribution />
-      </ScrollView>
-    </SafeAreaView>
+      {details ? (
+        <Amount expiresIn={status === 'locked' ? details.expiryTs - now : null} terms={terms} trade={details} />
+      ) : null}
+      {trade.data && terms.data?.pending ? <Offer terms={terms.data} trade={trade.data} /> : null}
+      {details ? <WatchdogPanel locked={status === 'locked'} terms={terms.data} trade={address} /> : null}
+      <AlarmHistory trade={address} />
+      {details && party ? (
+        <TrustCard
+          address={party === 'seller' ? details.buyer : details.seller}
+          role={party === 'seller' ? 'Buyer' : 'Seller'}
+        />
+      ) : null}
+      {terms.data ? <ReferenceToken mint={terms.data.ref} /> : null}
+      {trade.data && party === 'seller' ? <Invite initiallyOpen={showInvite} trade={trade.data} /> : null}
+      {details ? <Parties address={address} trade={details} /> : null}
+    </Screen>
   )
 }
 
-const amountLabel = (t: Trade) =>
-  t.mint === TEST_MINT
-    ? `${tokens(fromBaseUnits(t.amount, TEST_TOKEN_DECIMALS))} ${TEST_TOKEN_SYMBOL}`
-    : `${t.amount} units of ${short(t.mint)}`
-
-function Parties({ trade }: { trade: Trade }) {
-  const { account } = useMobileWallet()
-  const me = account?.address.toBase58()
-  const counterparty =
-    me === trade.seller ? { role: 'Buyer', address: trade.buyer } : { role: 'Seller', address: trade.seller }
-  const involved = me === trade.seller || me === trade.buyer
+/** The deal, naira first. */
+function Amount({
+  trade,
+  terms,
+  expiresIn,
+}: {
+  trade: Trade
+  terms: ReturnType<typeof useTrade>['terms']
+  expiresIn: number | null
+}) {
+  const party = useParty(trade)
+  const amount = tradeTokens(trade)
+  const what =
+    amount === null ? `${trade.amount} units of ${short(trade.mint)}` : `${tokens(amount)} ${TEST_TOKEN_SYMBOL}`
+  const doing =
+    party === 'seller' ? `Selling ${what} for` : party === 'buyer' ? `Buying ${what} for` : `${what} in escrow`
+  if (!terms.data) {
+    if (terms.isError) return <Problem message={terms.error.message} onRetry={() => void terms.refetch()} />
+    return <Loading label="Reading the agreed terms…" />
+  }
+  const { ngnPerToken, agreedAt } = terms.data
+  const source = agreedAt
+    ? `re-quoted and signed by both at ${timeOfDay(new Date(agreedAt * 1000).toISOString())}`
+    : 'the rate the seller recorded at lock'
   return (
-    <Card title="Deal">
-      <Text style={{ fontSize: 22, fontWeight: '700' }}>{amountLabel(trade)}</Text>
-      {involved ? (
-        <>
-          <Text style={{ fontWeight: '600' }}>You are the {me === trade.seller ? 'seller' : 'buyer'}.</Text>
-          <Text>{counterparty.role}</Text>
-          <Text selectable>{counterparty.address}</Text>
-        </>
+    <Card>
+      {amount === null ? (
+        <T center v="headline">
+          {doing}
+        </T>
       ) : (
-        <>
-          <Text>Seller</Text>
-          <Text selectable>{trade.seller}</Text>
-          <Text>Buyer</Text>
-          <Text selectable>{trade.buyer}</Text>
-          {me ? <Text style={{ color: colors.amber }}>The selected wallet is not part of this trade.</Text> : null}
-        </>
+        <AmountDisplay
+          center
+          detail={`${nairaRate(ngnPerToken)} per token, ${source}`}
+          label={doing}
+          naira={amount * ngnPerToken}
+        />
       )}
+      {expiresIn === null ? null : (
+        <T center v="headline">
+          {clock(Math.max(0, expiresIn))} left
+        </T>
+      )}
+      <View style={{ alignItems: 'center' }}>
+        <Attribution center />
+      </View>
     </Card>
   )
 }
 
-/** What was agreed, and CoinGecko's view of the token it was agreed on. */
-function Terms({ trade, terms }: { trade: Trade; terms: ReturnType<typeof useTrade>['terms'] }) {
-  const ref = terms.data?.ref
-  const verify = useQuery({
-    queryKey: ['verify', ref],
-    queryFn: ({ signal }) => apiGet<VerifyResult>(`/api/verify?ref=${ref}`, signal),
-    enabled: !!ref,
-    staleTime: 30_000,
-    retry: 1,
-  })
-  if (!terms.data) {
-    if (terms.isError) return <ErrorBox message={terms.error.message} />
-    return <Loading label="Reading the agreed terms…" />
-  }
-  const { ngnPerToken } = terms.data
+/** A new rate one side has signed and the other hasn't yet. */
+function Offer({ trade, terms }: { trade: Trade; terms: TradeTerms }) {
+  const party = useParty(trade)
+  const amount = tradeTokens(trade)
+  const offer = terms.pending!
+  const mine = party === offer.by
+  const total = amount === null ? `${nairaRate(offer.ngnPerToken)} per token` : nairaTotal(amount * offer.ngnPerToken)
   return (
-    <>
-      <Card title="Agreed terms">
-        {trade.mint === TEST_MINT ? (
-          <Text style={{ fontSize: 22, fontWeight: '700' }}>
-            {nairaTotal(fromBaseUnits(trade.amount, TEST_TOKEN_DECIMALS) * ngnPerToken)}
-          </Text>
-        ) : null}
-        <Text>{nairaRate(ngnPerToken)} per token, the rate the seller recorded at lock.</Text>
-        <Text style={{ color: colors.grey }}>Reference token (mainnet)</Text>
-        <Text selectable>{terms.data.ref}</Text>
-      </Card>
-      <VerifyBadge query={verify} />
-    </>
+    <Note icon="refresh" tone={mine ? 'neutral' : 'caution'}>
+      {mine
+        ? `You offered a new price: ${total}. Nothing changes until the ${offer.by === 'seller' ? 'buyer' : 'seller'} accepts it.`
+        : `The ${offer.by} offered a new price: ${total} (${nairaRate(offer.ngnPerToken)} per token). The old rate stands until you accept.`}
+    </Note>
   )
 }
 
-function Actions({ trade, expired }: { trade: Trade; expired: boolean }) {
+/** CoinGecko's view of the token the rate was agreed on. */
+function ReferenceToken({ mint }: { mint: string }) {
+  const verify = useQuery({
+    queryKey: ['verify', mint],
+    queryFn: ({ signal }) => apiGet<VerifyResult>(`/api/verify?ref=${mint}`, signal),
+    staleTime: 30_000,
+    retry: 1,
+  })
+  return (
+    <View style={{ gap: space[2] }}>
+      <AddressChip address={mint} label="Reference token (mainnet)" />
+      <VerifyBadge query={verify} />
+    </View>
+  )
+}
+
+function Actions({
+  trade,
+  terms,
+  quote,
+  expired,
+}: {
+  trade: Trade
+  terms: TradeTerms | undefined
+  quote: ReturnType<typeof useCurrentQuote>
+  expired: boolean
+}) {
   const { account, connection } = useMobileWallet()
+  const party = useParty(trade)
   const send = useSendInstructions()
   const refresh = useRefreshChain()
-  const me = account?.address.toBase58()
+  const requote = useRequote(trade)
+  const now = useNow()
+  const amount = tradeTokens(trade)
   const action = useMutation({
     mutationFn: async (kind: 'cancel' | 'reclaim') => {
       const build = kind === 'cancel' ? buildCancel : buildReclaim
       await send([await build(connection, trade)])
     },
-    onSettled: () => void refresh(),
+    onSettled: () => refresh(),
   })
 
-  if (!me) return <AccountFeatureConnect />
+  if (!account) return <AccountFeatureConnect />
+  if (!party)
+    return (
+      <T center color="ink-muted" v="body-sm">
+        The selected wallet is not part of this trade.
+      </T>
+    )
+
+  const market = quote.data?.ngnPerToken
+  const step = !expired && terms && market ? nextStep(party, terms.pending, market) : null
+  const total = (rate: string) => (amount === null ? nairaRate(Number(rate)) : nairaTotal(amount * Number(rate)))
+  const busy = action.isPending || requote.isPending
+  // The seller can offer a new price at any time; the buyer's turn is to accept one.
+  const offering = step?.kind === 'offer' && party === 'seller'
+  const error = requote.error ?? action.error
+
   return (
     <>
-      {me === trade.buyer ? (
-        <PrimaryButton
-          busy={action.isPending}
-          onPress={() => action.mutate('cancel')}
-          title="Cancel trade"
-          tone="red"
+      {error ? <Note tone="alarm">{error.message}</Note> : null}
+      {step?.kind === 'accept' ? (
+        <Button
+          disabled={busy}
+          icon="refresh"
+          loading={requote.isPending}
+          onPress={() => requote.mutate(step.rate)}
+          title={`Accept new price ${total(step.rate)}`}
         />
       ) : null}
-      {me === trade.seller ? (
-        <>
-          <PrimaryButton
-            busy={action.isPending}
-            disabled={!expired}
-            onPress={() => action.mutate('reclaim')}
-            title="Reclaim tokens"
-          />
-          {expired ? null : (
-            <Text style={{ color: colors.grey, textAlign: 'center' }}>You can reclaim once the countdown ends.</Text>
-          )}
-        </>
+      {offering ? (
+        <Button
+          disabled={busy}
+          icon="refresh"
+          loading={requote.isPending}
+          onPress={() => requote.mutate(step.rate)}
+          title={`Re-quote at ${total(step.rate)}`}
+          variant="secondary"
+        />
       ) : null}
-      {action.error ? <Text style={{ color: colors.red, textAlign: 'center' }}>{action.error.message}</Text> : null}
+      {party === 'buyer' ? (
+        <Button
+          disabled={busy}
+          loading={action.isPending}
+          onPress={() => action.mutate('cancel')}
+          title="Cancel trade"
+          variant="secondary"
+        />
+      ) : expired ? (
+        <Button
+          disabled={busy}
+          loading={action.isPending}
+          onPress={() => action.mutate('reclaim')}
+          title={amount === null ? 'Reclaim tokens' : `Reclaim ${tokens(amount)} ${TEST_TOKEN_SYMBOL}`}
+        />
+      ) : (
+        <Button
+          disabled
+          onPress={() => {}}
+          size="md"
+          title={`Reclaim after expiry · ${clock(Math.max(0, trade.expiryTs - now))}`}
+          variant="ghost"
+        />
+      )}
     </>
   )
 }
@@ -222,20 +310,44 @@ function Invite({ trade, initiallyOpen }: { trade: Trade; initiallyOpen: boolean
   const [open, setOpen] = useState(initiallyOpen)
   const link = tradeLink(trade.address)
   return (
-    <Card title="Invite the buyer">
+    <Card>
+      <T accessibilityRole="header" v="headline">
+        Invite the buyer
+      </T>
       {open ? (
         <>
           <QrCode value={link} />
-          <Text selectable style={{ textAlign: 'center' }}>
+          <T center selectable v="mono">
             {link}
-          </Text>
-          <Text style={{ color: colors.grey }}>
+          </T>
+          <T color="ink-muted" v="body-sm">
             The trade also appears on the buyer’s home screen once their wallet is connected.
-          </Text>
-          <PrimaryButton onPress={() => void Share.share({ message: link })} title="Share link" />
+          </T>
+          <Button
+            onPress={() => void Share.share({ message: link })}
+            size="md"
+            title="Share invite link"
+            variant="secondary"
+          />
         </>
       ) : null}
-      <TextLink label={open ? 'Hide invite' : 'Show invite QR'} onPress={() => setOpen(!open)} />
+      <Button
+        onPress={() => setOpen(!open)}
+        size="md"
+        title={open ? 'Hide invite' : 'Show invite code'}
+        variant="ghost"
+      />
+    </Card>
+  )
+}
+
+function Parties({ trade, address }: { trade: Trade; address: string }) {
+  const party = useParty(trade)
+  return (
+    <Card>
+      <AddressChip address={trade.seller} label={party === 'seller' ? 'Seller (you)' : 'Seller'} />
+      <AddressChip address={trade.buyer} label={party === 'buyer' ? 'Buyer (you)' : 'Buyer'} />
+      <AddressChip address={address} label="Trade" />
     </Card>
   )
 }

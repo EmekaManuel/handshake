@@ -1,80 +1,157 @@
-import { Text, View } from 'react-native'
-import { Card, ErrorBox, Loading, colors } from '@/components/ui'
+import { View } from 'react-native'
+import { AmountDisplay } from '@/components/ds/amount-display'
+import { Attribution } from '@/components/ds/attribution'
+import { Card, Loading, Problem } from '@/components/ds/card'
+import { Icon } from '@/components/ds/icon'
+import { RateBand } from '@/components/ds/rate-band'
+import { T } from '@/components/ds/text'
+import { radius, space, useTheme } from '@/theme'
 import { Quote, RiskResult } from '@/utils/api'
-import { grouped, naira, nairaTotal, tokens } from '@/utils/format'
+import { naira, nairaRate, nairaTotal, tokens } from '@/utils/format'
+import { STABLE_MINTS } from '@/utils/mints'
 
-type Q<T> = { data: T | undefined; isPending: boolean; error: Error | null }
+type Q<T> = { data: T | undefined; isPending: boolean; error: Error | null; refetch: () => unknown }
 
-/** Naira value of the trade, with where today's rate sits in the last 7 days. */
-export function QuoteCard({ query }: { query: Q<Quote> }) {
+/** Today's naira rate against its 7-day range, then what the buyer pays for this amount. */
+export function QuoteCard({ query, symbol }: { query: Q<Quote>; symbol: string }) {
   const q = query.data
   if (!q) {
     if (query.isPending) return <Loading label="Getting the naira rate…" />
-    return <ErrorBox message={`Couldn’t load the naira rate. ${query.error?.message ?? ''}`} />
+    return (
+      <Problem
+        message={`Couldn’t load the naira rate. ${query.error?.message ?? ''}`}
+        onRetry={() => void query.refetch()}
+      />
+    )
   }
-  const r = q.sevenDay
+  const week = q.sevenDay
+  const headline = `${nairaRate(q.ngnPerToken)} per ${symbol}`
   return (
-    <Card title="Naira rate">
-      <Text style={{ fontSize: 26, fontWeight: '700' }}>{nairaTotal(q.nairaMid)}</Text>
-      <Text>
-        Fair band {nairaTotal(q.band.low)} – {nairaTotal(q.band.high)} (±{(q.band.pct * 100).toFixed(1)}%)
-      </Text>
-      <Text style={{ color: colors.grey }}>
-        {tokens(q.amount)} tokens × ${q.priceUsd.toPrecision(4)} × {naira(q.ngnPerUsd, 2)} per $1
-      </Text>
-      {r ? (
-        <View style={{ gap: 4, marginTop: 6 }}>
-          <Text style={{ fontWeight: '600' }}>Today vs the last 7 days (₦ per $1)</Text>
-          <View style={{ backgroundColor: '#e0e0e0', borderRadius: 4, height: 8, justifyContent: 'center' }}>
-            <View
-              style={{
-                backgroundColor: colors.blue,
-                borderColor: '#fff',
-                borderRadius: 7,
-                borderWidth: 2,
-                height: 14,
-                left: `${Math.round(r.position * 100)}%`,
-                marginLeft: -7,
-                position: 'absolute',
-                width: 14,
-              }}
-            />
+    <>
+      {week ? (
+        <RateBand
+          bandPct={q.band.pct}
+          // CoinGecko's 7-day series here is the naira against the dollar, so the track is in ₦ per $1.
+          detail={`The range is the naira against the dollar, now ${naira(week.current, 2)} per $1.`}
+          headline={headline}
+          high={week.high}
+          low={week.low}
+          rangeLabel={(n) => naira(n)}
+          today={week.current}
+        />
+      ) : (
+        <Card>
+          <View>
+            <T color="ink-muted" v="label">
+              Rate today
+            </T>
+            <T v="headline">{headline}</T>
           </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text>Low {naira(r.low)}</Text>
-            <Text>High {naira(r.high)}</Text>
-          </View>
-          <Text style={{ color: colors.grey }}>
-            Today {naira(r.current)}, {grouped(r.position * 100)}% of the way up the range.
-          </Text>
+          <T color="ink-muted" v="body-sm">
+            CoinGecko returned no 7-day naira history just now.
+          </T>
+          <Attribution />
+        </Card>
+      )}
+      <Card>
+        <AmountDisplay
+          detail={`${tokens(q.amount)} ${symbol} · fair between ${nairaTotal(q.band.low)} and ${nairaTotal(q.band.high)}`}
+          label="Buyer pays you, in cash"
+          naira={q.nairaMid}
+          size="md"
+        />
+        <Attribution />
+      </Card>
+    </>
+  )
+}
+
+const levelColors = { Low: 'brand', Medium: 'caution', High: 'alarm' } as const
+
+export function RiskCard({ query, mint, symbol }: { query: Q<RiskResult>; mint: string; symbol: string }) {
+  const { c } = useTheme()
+  const r = query.data
+  if (!r) {
+    if (query.isPending) return <Loading label="Scoring the risk…" />
+    return (
+      <Problem
+        message={`Couldn’t load the risk score. ${query.error?.message ?? ''}`}
+        onRetry={() => void query.refetch()}
+      />
+    )
+  }
+  // Official stablecoins are only scored on liquidity, so a clean result has nothing to add.
+  if (STABLE_MINTS.has(mint) && r.reasons.length === 0 && r.missing.length === 0) return null
+  // A clean score with checks missing only means nothing bad was seen, so it isn't shown as safe.
+  const incomplete = r.reasons.length === 0 && r.missing.length > 0
+  const fill = c[incomplete ? 'caution' : levelColors[r.level]]
+  const reasonColor = r.level === 'High' ? 'alarm-ink' : 'caution-ink'
+  return (
+    <Card>
+      <View style={{ alignItems: 'center', flexDirection: 'row', gap: space[3] }}>
+        <View style={{ flex: 1 }}>
+          <T color="ink-muted" v="label">
+            Rug-risk check
+          </T>
+          <T v="headline">
+            {symbol} · {incomplete ? 'Not fully checked' : `${r.level} risk`}
+          </T>
         </View>
-      ) : null}
+        {incomplete ? null : (
+          <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 2 }}>
+            <T v="title">{r.score}</T>
+            <T color="ink-muted" v="caption">
+              /100 safe
+            </T>
+          </View>
+        )}
+      </View>
+      <View
+        accessibilityLabel={incomplete ? 'Safety score not complete' : `Safety score ${r.score} out of 100`}
+        accessible
+        style={{ backgroundColor: c['surface-sunken'], borderRadius: radius.pill, height: 8, overflow: 'hidden' }}
+      >
+        <View
+          style={{ backgroundColor: fill, borderRadius: radius.pill, height: 8, width: incomplete ? 0 : `${r.score}%` }}
+        />
+      </View>
+      <View style={{ gap: space[2] }}>
+        {r.reasons.length === 0 && !incomplete ? (
+          <Reason color="brand-ink" icon="check" text="No red flags found." />
+        ) : null}
+        {r.reasons.map((reason) => (
+          <Reason color={reasonColor} icon="alert" key={reason} text={reason} />
+        ))}
+        {r.missing.length > 0 ? (
+          <Reason
+            color={incomplete ? 'caution-ink' : 'ink-muted'}
+            icon="help"
+            text={`Couldn’t check: ${r.missing.join(', ')}.`}
+          />
+        ) : null}
+      </View>
+      <Attribution />
     </Card>
   )
 }
 
-export function RiskCard({ query }: { query: Q<RiskResult> }) {
-  const r = query.data
-  if (!r) {
-    if (query.isPending) return <Loading label="Scoring the risk…" />
-    return <ErrorBox message={`Couldn’t load the risk score. ${query.error?.message ?? ''}`} />
-  }
-  const color = r.level === 'Low' ? colors.green : r.level === 'Medium' ? colors.amber : colors.red
+function Reason({
+  icon,
+  color,
+  text,
+}: {
+  icon: 'check' | 'alert' | 'help'
+  color: 'brand-ink' | 'caution-ink' | 'alarm-ink' | 'ink-muted'
+  text: string
+}) {
   return (
-    <Card title="Risk">
-      <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 8 }}>
-        <Text style={{ color, fontSize: 32, fontWeight: '700' }}>{r.score}</Text>
-        <Text style={{ color, fontSize: 18, fontWeight: '700' }}>{r.level} risk</Text>
-        <Text style={{ color: colors.grey }}>/ 100</Text>
+    <View style={{ flexDirection: 'row', gap: space[2] }}>
+      <View style={{ paddingTop: 1 }}>
+        <Icon color={color} name={icon} size={18} />
       </View>
-      {r.reasons.length === 0 ? (
-        <Text>No red flags found.</Text>
-      ) : (
-        r.reasons.map((reason) => <Text key={reason}>• {reason}</Text>)
-      )}
-      {r.missing.length > 0 ? (
-        <Text style={{ color: colors.grey }}>Couldn’t check: {r.missing.join(', ')}.</Text>
-      ) : null}
-    </Card>
+      <T style={{ flex: 1 }} v="body-sm">
+        {text}
+      </T>
+    </View>
   )
 }

@@ -1,8 +1,10 @@
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import { useEffect, useRef } from 'react'
-import { Modal, Text, View } from 'react-native'
+import { Modal, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { PrimaryButton } from '@/components/ui'
+import { Button } from '@/components/ds/button'
+import { T } from '@/components/ds/text'
+import { radius, space, useTheme } from '@/theme'
 
 /** Full-screen camera that hands back the first QR code it reads. */
 export function QrScanner({
@@ -16,6 +18,7 @@ export function QrScanner({
   onScanned: (data: string) => void
   onClose: () => void
 }) {
+  const { c } = useTheme()
   const [permission, requestPermission] = useCameraPermissions()
   const done = useRef(false)
 
@@ -27,9 +30,11 @@ export function QrScanner({
 
   return (
     <Modal animationType="slide" onRequestClose={onClose} visible={visible}>
-      <SafeAreaView style={{ backgroundColor: '#000', flex: 1, gap: 12, padding: 12 }}>
-        <Text style={{ color: '#fff', fontSize: 18, fontWeight: '700', textAlign: 'center' }}>{title}</Text>
-        <View style={{ flex: 1, justifyContent: 'center', overflow: 'hidden' }}>
+      <SafeAreaView style={{ backgroundColor: c.bg, flex: 1, gap: space[3], padding: space[4] }}>
+        <T center v="headline">
+          {title}
+        </T>
+        <View style={{ borderRadius: radius.lg, flex: 1, justifyContent: 'center', overflow: 'hidden' }}>
           {permission?.granted ? (
             <CameraView
               barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
@@ -41,12 +46,12 @@ export function QrScanner({
               style={{ flex: 1 }}
             />
           ) : (
-            <Text style={{ color: '#fff', textAlign: 'center' }}>
-              Camera permission is needed to scan. You can also paste the value instead.
-            </Text>
+            <T center color="ink-muted">
+              Allow the camera to scan. You can also paste the address instead.
+            </T>
           )}
         </View>
-        <PrimaryButton onPress={onClose} title="Close" />
+        <Button onPress={onClose} title="Close camera" variant="secondary" />
       </SafeAreaView>
     </Modal>
   )

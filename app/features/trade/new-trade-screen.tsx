@@ -3,11 +3,14 @@ import { useMutation } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-web3js'
 import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { ScrollView, Switch, Text, TextInput, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { CoingeckoAttribution } from '@/components/coingecko-attribution'
+import { Pressable, Switch, View } from 'react-native'
 import { QrScanner } from '@/components/qr-scanner'
-import { Card, Chip, PrimaryButton, TextLink, colors, inputStyle } from '@/components/ui'
+import { Button } from '@/components/ds/button'
+import { Card, Note } from '@/components/ds/card'
+import { Choices } from '@/components/ds/choice'
+import { Screen } from '@/components/ds/screen'
+import { T } from '@/components/ds/text'
+import { TextField } from '@/components/ds/text-field'
 import { VerifyBadge } from '@/components/verify-badge'
 import { AccountFeatureConnect } from '@/features/account/account-feature-connect'
 import { toBaseUnits } from '@/features/escrow/amounts'
@@ -19,25 +22,27 @@ import { useRefreshChain } from '@/features/escrow/use-trades'
 import { QuoteCard, RiskCard } from '@/features/trade/check-cards'
 import { TrustCard } from '@/features/trade/trust-card'
 import { useTradeChecks } from '@/features/trade/use-trade-checks'
+import { space, useTheme } from '@/theme'
 import { MINT_RE } from '@/utils/api'
 import { short } from '@/utils/format'
+import { USDT_MINT } from '@/utils/mints'
 import { parseWalletAddress } from '@/utils/solana-address'
 
-const USDT_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
 // Demo shortcuts: a real mainnet look-alike (symbol USDT, wrong mint) and a young, unlisted long-tail token.
 const FAKE_USDT = 'HBiHPHC6JFCE3cfCrERiFnJUVTzGErhZm9RmsTtzDJUb'
 const LONG_TAIL = '4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump'
 
 // The program allows 5 minutes to 24 hours.
 const EXPIRIES = [
-  { label: '5 min', secs: 300 },
-  { label: '30 min', secs: 1800 },
-  { label: '1 hour', secs: 3600 },
-  { label: '24 hours', secs: 86_400 },
+  { value: 300, label: '5 min', words: '5 minutes' },
+  { value: 1800, label: '30 min', words: '30 minutes' },
+  { value: 3600, label: '1 hour', words: '1 hour' },
+  { value: 86_400, label: '24 hours', words: '24 hours' },
 ]
 
 export function NewTradeScreen() {
   const router = useRouter()
+  const { c } = useTheme()
   const { account, connection } = useMobileWallet()
   const send = useSendInstructions()
   const refresh = useRefreshChain()
@@ -120,119 +125,158 @@ export function NewTradeScreen() {
     onSettled: () => void refresh(),
   })
 
+  const symbol = verify.data?.tokenSymbol ?? verify.data?.symbol?.toUpperCase() ?? 'token'
+  const expiry = EXPIRIES.find((e) => e.value === expirySecs)!.words
+  const lockTitle =
+    units === null ? 'Lock tokens in escrow' : `Lock ${amountText.trim()} ${TEST_TOKEN_SYMBOL} in escrow`
+
   return (
-    <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 12 }} keyboardShouldPersistTaps="handled">
-        <Card title="Token">
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Chip label="USDT" selected={source === 'usdt'} onPress={() => setSource('usdt')} />
-            <Chip label="Paste a mint" selected={source === 'custom'} onPress={() => setSource('custom')} />
-          </View>
-          {source === 'custom' ? (
+    <>
+      <Screen
+        actions={
+          seller ? (
             <>
-              <TextInput
-                autoCapitalize="none"
-                autoCorrect={false}
-                onChangeText={setPasted}
-                placeholder="Mainnet mint address"
-                style={inputStyle}
-                value={pasted}
+              <Button
+                disabled={!!blocked}
+                icon="lock"
+                loading={lock.isPending}
+                onPress={() => lock.mutate()}
+                title={lockTitle}
               />
-              {pasted.length > 0 && !validMint ? (
-                <Text style={{ color: colors.red }}>That is not a valid Solana address</Text>
-              ) : null}
-              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                <Text style={{ color: colors.grey }}>Demo:</Text>
-                <TextLink label="fake USDT" onPress={() => setPasted(FAKE_USDT)} />
-                <TextLink label="unlisted long-tail token" onPress={() => setPasted(LONG_TAIL)} />
-              </View>
+              <T center color={status === 'IMPOSTER' ? 'alarm-ink' : 'ink-muted'} v="body-sm">
+                {blocked ?? `Returns to you after ${expiry} if not released.`}
+              </T>
             </>
-          ) : null}
-          <Text style={{ fontWeight: '600', marginTop: 4 }}>Amount (tokens)</Text>
-          <TextInput inputMode="decimal" onChangeText={setAmountText} style={inputStyle} value={amountText} />
-          <Text style={{ color: colors.grey }}>
-            Devnet demo: the escrow locks test {TEST_TOKEN_SYMBOL}. The token chosen above is the real mainnet token
-            that CoinGecko checks and prices.
-          </Text>
-        </Card>
+          ) : (
+            <AccountFeatureConnect />
+          )
+        }
+        title="New trade"
+      >
+        <View style={{ gap: space[2] }}>
+          <T v="label">Token CoinGecko checks and prices</T>
+          <Choices
+            onChange={setSource}
+            options={[
+              { value: 'usdt', label: 'USDT' },
+              { value: 'custom', label: 'Paste a mint' },
+            ]}
+            value={source}
+          />
+        </View>
+        {source === 'custom' ? (
+          <View style={{ gap: space[2] }}>
+            <TextField
+              error={pasted.length > 0 && !validMint ? 'Paste a full Solana address (32–44 characters).' : undefined}
+              label="Mainnet mint address"
+              mono
+              onChangeText={setPasted}
+              placeholder="Paste a mint"
+              value={pasted}
+            />
+            <View style={{ alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
+              <T color="ink-muted" v="body-sm">
+                Demo:
+              </T>
+              <Demo label="Fake USDT" onPress={() => setPasted(FAKE_USDT)} />
+              <Demo label="Unlisted token" onPress={() => setPasted(LONG_TAIL)} />
+            </View>
+          </View>
+        ) : null}
+        <TextField
+          error={amountText.length > 0 && units === null ? 'Enter an amount above zero.' : undefined}
+          helper={`Devnet demo: the escrow locks test ${TEST_TOKEN_SYMBOL}. CoinGecko checks and prices the mainnet token above.`}
+          inputMode="decimal"
+          label="You sell"
+          onChangeText={setAmountText}
+          suffix={TEST_TOKEN_SYMBOL}
+          value={amountText}
+        />
 
         {validMint ? (
           <>
             <VerifyBadge query={verify} />
-            <QuoteCard query={quote} />
-            <RiskCard query={risk} />
+            {/* A rate or a "fair band" beside a blocked copy would make it look tradeable. */}
+            {status === 'IMPOSTER' ? null : <QuoteCard query={quote} symbol={symbol} />}
+            <RiskCard mint={validMint} query={risk} symbol={symbol} />
           </>
         ) : null}
 
         {status === 'UNLISTED' ? (
-          <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
-            <Switch onValueChange={setUnderstood} value={understood} />
-            <Text style={{ flex: 1 }}>
-              I understand CoinGecko doesn’t list this token and I’m trading at my own risk.
-            </Text>
-          </View>
+          <Card>
+            <View style={{ alignItems: 'center', flexDirection: 'row', gap: space[3] }}>
+              <Switch
+                accessibilityLabel="I understand the risk"
+                onValueChange={setUnderstood}
+                thumbColor={understood ? c.brand : c.surface}
+                trackColor={{ false: c['line-strong'], true: c['brand-soft'] }}
+                value={understood}
+              />
+              <T style={{ flex: 1 }} v="body-sm">
+                I understand CoinGecko doesn’t list this token and I’m trading at my own risk.
+              </T>
+            </View>
+          </Card>
         ) : null}
 
-        <Card title="Buyer">
-          <TextInput
-            autoCapitalize="none"
-            autoCorrect={false}
-            onChangeText={setBuyerText}
-            placeholder="Buyer’s wallet address"
-            style={inputStyle}
-            value={buyerText}
-          />
-          {buyerText.length > 0 && !buyer ? (
-            <Text style={{ color: colors.red }}>That is not a wallet address</Text>
-          ) : null}
-          <TextLink label="Scan the buyer’s QR" onPress={() => setScanning(true)} />
-          <Text style={{ fontWeight: '600', marginTop: 4 }}>Expires after</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {EXPIRIES.map((e) => (
-              <Chip
-                key={e.secs}
-                label={e.label}
-                selected={expirySecs === e.secs}
-                onPress={() => setExpirySecs(e.secs)}
-              />
-            ))}
-          </View>
-        </Card>
+        <TextField
+          error={
+            buyerText.length > 0 && !buyer
+              ? 'Paste a full Solana address (32–44 characters).'
+              : buyer && buyer === seller
+                ? 'The buyer must be a different wallet from yours.'
+                : undefined
+          }
+          helper={seller ? `You are selling from ${short(seller)}.` : undefined}
+          label="Buyer’s wallet address"
+          mono
+          onChangeText={setBuyerText}
+          placeholder="Paste or scan"
+          value={buyerText}
+        />
+        <Button
+          icon="scan"
+          onPress={() => setScanning(true)}
+          size="md"
+          title="Scan the buyer’s code"
+          variant="secondary"
+        />
+        <View style={{ gap: space[2] }}>
+          <T v="label">Expires after</T>
+          <Choices onChange={setExpirySecs} options={EXPIRIES} value={expirySecs} />
+        </View>
 
         {buyer && buyer !== seller ? <TrustCard address={buyer} role="Buyer" /> : null}
 
-        {seller ? (
-          <Text style={{ color: colors.grey, textAlign: 'center' }}>Selling from {short(seller)}</Text>
-        ) : (
-          <AccountFeatureConnect />
-        )}
-        <PrimaryButton busy={lock.isPending} disabled={!!blocked} onPress={() => lock.mutate()} title="Lock" />
-        {blocked ? (
-          <Text style={{ color: status === 'IMPOSTER' ? colors.red : colors.grey, textAlign: 'center' }}>
-            {blocked}
-          </Text>
-        ) : null}
-        {lock.error ? <Text style={{ color: colors.red, textAlign: 'center' }}>{lock.error.message}</Text> : null}
+        {lock.error ? <Note tone="alarm">{lock.error.message}</Note> : null}
         {lock.error && sentTrade ? (
-          <View style={{ alignItems: 'center' }}>
-            <TextLink
-              label="Check that trade"
-              onPress={() => router.replace({ pathname: '/trade/[pda]', params: { pda: sentTrade } })}
-            />
-          </View>
+          <Button
+            onPress={() => router.replace({ pathname: '/trade/[pda]', params: { pda: sentTrade } })}
+            size="md"
+            title="Check that trade"
+            variant="secondary"
+          />
         ) : null}
-
-        <CoingeckoAttribution />
-      </ScrollView>
+      </Screen>
       <QrScanner
         onClose={() => setScanning(false)}
         onScanned={(data) => {
           setBuyerText(parseWalletAddress(data) ?? data)
           setScanning(false)
         }}
-        title="Scan the buyer’s address QR"
+        title="Scan the buyer’s address code"
         visible={scanning}
       />
-    </SafeAreaView>
+    </>
+  )
+}
+
+function Demo({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" hitSlop={10} onPress={onPress}>
+      <T style={{ textDecorationLine: 'underline' }} v="body-sm">
+        {label}
+      </T>
+    </Pressable>
   )
 }

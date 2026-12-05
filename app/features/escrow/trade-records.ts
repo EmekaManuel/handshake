@@ -4,7 +4,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 export interface TradeRecord {
   trade: string
   ref: string
+  /** The rate the watchdog compares against: the lock rate until both sides sign a new one. */
   agreedNgnPerToken: number
+  /** The rate at lock, kept once a re-quote has replaced it above. */
+  lockedNgnPerToken?: number
   /** The `baseline` object from /api/risk, stored as the server sent it. */
   baseline: unknown
   /**

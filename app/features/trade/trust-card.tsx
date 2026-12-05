@@ -1,6 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { Text, View } from 'react-native'
-import { Card, ErrorBox, Loading, TextLink, colors } from '@/components/ui'
+import { View } from 'react-native'
+import { AddressChip } from '@/components/ds/address-chip'
+import { Attribution } from '@/components/ds/attribution'
+import { Avatar, Card, Loading, Note, Problem } from '@/components/ds/card'
+import { T } from '@/components/ds/text'
+import { ColorName, space, useTheme } from '@/theme'
 import { WalletCard, apiGet } from '@/utils/api'
 import { grouped, signedUsd } from '@/utils/format'
 
@@ -15,74 +19,98 @@ export function TrustCard({ address, role }: { address: string; role: 'Buyer' | 
   if (!card.data) {
     if (card.isPending) return <Loading label={`Reading the ${role.toLowerCase()}’s trading history…`} />
     return (
-      <View style={{ gap: 4 }}>
-        <ErrorBox message={`Couldn’t load the ${role.toLowerCase()}’s trust card. ${card.error?.message ?? ''}`} />
-        <TextLink label="Try again" onPress={() => void card.refetch()} />
-      </View>
+      <Problem
+        message={`Couldn’t load the ${role.toLowerCase()}’s trust card. ${card.error?.message ?? ''}`}
+        onRetry={() => void card.refetch()}
+      />
     )
   }
   const w = card.data
   return (
-    <Card title={`${role}’s trust card`}>
-      {w.isNew ? (
-        <View style={{ backgroundColor: '#fef7e0', borderRadius: 6, gap: 4, padding: 10 }}>
-          <Text style={{ color: colors.amber, fontSize: 18, fontWeight: '700' }}>New wallet: no trading history</Text>
-          <Text style={{ color: colors.amber }}>
-            Treat that as a warning sign. A fresh address costs nothing to make.
-          </Text>
+    <Card>
+      <View style={{ alignItems: 'center', flexDirection: 'row', gap: space[3] }}>
+        <Avatar address={address} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <T color="ink-muted" v="label">
+            {role}
+          </T>
+          <View style={{ alignItems: 'flex-start' }}>
+            <AddressChip address={address} />
+          </View>
         </View>
+      </View>
+      {w.isNew ? (
+        <Note tone="caution">New wallet: no trading history. Meet somewhere public and start small.</Note>
       ) : (
         <History card={w} />
       )}
-      <Text style={{ color: colors.grey, fontSize: 12 }}>From this address’s Solana mainnet history.</Text>
+      <T color="ink-muted" v="caption">
+        From this address’s Solana mainnet history.
+      </T>
+      <Attribution />
     </Card>
   )
 }
 
 function History({ card: w }: { card: WalletCard }) {
+  const { c } = useTheme()
   const age = w.firstSeen
     ? `${grouped(w.ageDays!)}${w.ageIsAtLeast ? '+' : ''} days`
     : w.missing.includes('wallet age')
       ? null
-      : 'no trades in the past year'
+      : 'No trades in a year'
+  const pnl = w.realizedPnlUsd
   const h = w.holdings
   return (
-    <View style={{ gap: 6 }}>
-      <Fact label="Trading for" value={age} />
-      <Fact label="Trades" value={w.trades === null ? null : `${grouped(w.trades)}${w.tradesAtLeast ? '+' : ''}`} />
-      <Fact
-        color={w.realizedPnlUsd !== null && w.realizedPnlUsd < 0 ? colors.red : undefined}
-        label="Realised profit or loss"
-        value={w.realizedPnlUsd === null ? null : signedUsd(w.realizedPnlUsd)}
-      />
-      <Fact
-        color={h?.highRiskSharePct ? colors.red : undefined}
+    <View style={{ borderTopColor: c.line, borderTopWidth: 1, gap: space[3], paddingTop: space[3] }}>
+      <View style={{ flexDirection: 'row', gap: space[3] }}>
+        <Stat label="Wallet age" value={age} />
+        <Stat label="Trades" value={w.trades === null ? null : `${grouped(w.trades)}${w.tradesAtLeast ? '+' : ''}`} />
+        <Stat
+          color={pnl === null ? undefined : pnl < 0 ? 'alarm-ink' : 'brand-ink'}
+          label="Realised PnL"
+          value={pnl === null ? null : signedUsd(pnl)}
+        />
+      </View>
+      <Stat
+        color={h?.highRiskSharePct ? 'alarm-ink' : undefined}
         label="Holdings in High-risk tokens"
-        value={h ? (h.highRiskSharePct === null ? 'nothing priced held' : `${h.highRiskSharePct}%`) : null}
+        value={h ? (h.highRiskSharePct === null ? 'Nothing priced held' : `${h.highRiskSharePct}%`) : null}
+        wide
       />
       {h?.highRiskTokens.length ? (
-        <Text style={{ color: colors.red }}>
+        <T color="alarm-ink" v="body-sm">
           High risk: {h.highRiskTokens.map((t) => `${t.symbol} (${t.score}/100)`).join(', ')}
-        </Text>
+        </T>
       ) : null}
       {h && h.totalUsd - h.checkedUsd > 1 ? (
-        <Text style={{ color: colors.grey }}>
+        <T color="ink-muted" v="caption">
           Share of the ${grouped(h.checkedUsd)} checked, out of ${grouped(h.totalUsd)} held.
-        </Text>
+        </T>
       ) : null}
     </View>
   )
 }
 
-function Fact({ label, value, color }: { label: string; value: string | null; color?: string }) {
+function Stat({
+  label,
+  value,
+  color,
+  wide,
+}: {
+  label: string
+  value: string | null
+  color?: ColorName
+  wide?: boolean
+}) {
   return (
-    <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'space-between' }}>
-      <Text>{label}</Text>
-      <Text
-        style={{ color: value === null ? colors.grey : color, flexShrink: 1, fontWeight: '700', textAlign: 'right' }}
-      >
-        {value ?? 'couldn’t check'}
-      </Text>
+    <View style={{ flex: wide ? undefined : 1, gap: 2 }}>
+      <T color="ink-muted" v="caption">
+        {label}
+      </T>
+      <T color={value === null ? 'ink-muted' : (color ?? 'ink')} v="headline">
+        {value ?? 'Not checked'}
+      </T>
     </View>
   )
 }
