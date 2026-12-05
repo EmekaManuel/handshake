@@ -82,6 +82,34 @@ These are live tokens and will drift. Re-check them before recording the demo.
 - Buyer address, expiry and the buyer's trust card are not on the New trade screen yet; they belong with the lock flow (Phases 3 and 4).
 - The two "Demo:" links on the New trade screen (fake USDT, unlisted token) are shortcuts so a judge can see Imposter and Unlisted without hunting for mints.
 
+## Phase 2: escrow program (Mon 7 Dec) - built and tested locally, NOT yet deployed to devnet
+
+### Done
+- Anchor 1.2.2 workspace in `program/`: `Trade` PDA, vault PDA, `lock` / `release` / `cancel` / `reclaim`, events `Locked` / `Released` / `Cancelled` / `Reclaimed`, errors `NotSeller`, `NotBuyer`, `NotExpired`, `InvalidAmount`, `InvalidExpiry`. Uses `token_interface`.
+- Payouts move the vault's actual balance (not `trade.amount`), so a transfer-fee mint can't leave tokens stuck. Not tested with a Token-2022 mint.
+- 15 tests pass on a local `solana-test-validator` (`anchor test --validator legacy` in `program/`, about 5 minutes because reclaim waits out a real 300 s expiry).
+- `scripts/mint-test-token.ts` and `scripts/fund.ts`, run twice each against a local validator: idempotent, secrets written only to `backend/.env`.
+
+### Addresses
+| What | Address |
+| --- | --- |
+| Program ID | `EtzXrKhNYeXKkp31RBJZ91GzGzfGocDjo4p9UjUDx8Nh` |
+| Deployer / upgrade authority | `HfdrAqwotb2Je1Qh1N2DKNZpg7T3YXcaJSW4p1QMjfVr` |
+| hUSDT mint (not yet created on devnet) | `HPuFNXzPQYiRZK7ty6oC8Q6XfcwXP7Za7CqyYSJwcADX` |
+| Faucet wallet | `AQtAiEHK5etmNigaB1PbsL2xgJEWMiNUvXaK65nTigrr` |
+| Bot wallet | `2EWR1bN3pXTRrwHb2UqtNoaDTR43jkigMSWCq83wWmNX` |
+
+Keys live in `~/.config/solana/handshake-*.json` (outside the repo) and, for the program, also `program/target/deploy/` (git-ignored). Back them up: losing the deployer key means the program can't be upgraded.
+
+### Blocked
+- Devnet deploy: the CLI airdrop is rate-limited. Fund the deployer with about 8 devnet SOL at https://faucet.solana.com, then:
+```bash
+export PATH="$HOME/.cargo/bin:$HOME/.local/share/solana/install/active_release/bin:$PATH"
+cd program && anchor deploy --provider.cluster devnet
+anchor test --skip-build --skip-deploy --provider.cluster devnet     # same tests against the deployed program
+cd ../scripts && npm run mint-test-token && npm run fund
+```
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
@@ -96,8 +124,10 @@ cd app && npx expo start --dev-client && adb reverse tcp:8081 tcp:8081
 The first native build is slow and memory hungry (this Mac has 16 GB). Close other apps first; later builds take under a minute.
 
 ## Next
-1. You: deploy the backend to Vercel (`backend/README.md`) and give me the URL, or tell me to switch to Cloudflare Workers.
-2. Phase 2: Anchor escrow program in `program/` with the tests from CLAUDE.md, deploy to devnet. Needs a funded devnet wallet and `cargo build-sbf` platform tools (`cargo build-sbf --tools-version v1.58 --install-only`).
+1. You: fund the deployer with devnet SOL (see Phase 2 "Blocked").
+2. Deploy, run the tests against devnet, run both scripts.
+3. You: deploy the backend to Vercel (`backend/README.md`) and give me the URL.
+4. Phase 3: wire the app to the program (copy the IDL, lock via MWA, faucet button, trade list, cancel and reclaim).
 
 ## Decisions
 - Template `expo-web3js-minimal` over `expo-web3js-wallet`: smaller, already has MWA connect and sign, and has no `react-native-webview` dependency.
