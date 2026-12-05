@@ -292,6 +292,8 @@ The redeploy still returned HTTP 500 with `ERR_REQUIRE_ESM`: `rpc-websockets` (u
 
 **Live API verified after the second redeploy (5 Dec 2026):** health; verify (USDT verified, fake USDT imposter, long-tail token unlisted); quote; risk; watch (price alarm); wallet card for a wallet with no history; LIBRA replay (price and liquidity alarms); rejected bad requests; faucet (sent, then 429 on the second claim); practice start; refusal of a forged release code; practice release (25 hUSDT arrived and the trade account closed). Run from a script, not from the app.
 
+**App against the live API (5 Dec 2026, debug build on the emulator, Fake Wallet):** `app/.env` (not committed) now has `EXPO_PUBLIC_API_URL=https://handshake-api-seven.vercel.app`; Metro restarted with `--clear`, the local server stopped and the emulator's 8787 forward removed. Faucet sent funds; the practice bot locked 25 hUSDT; the replay raised `PRICE_MOVE` and `LIQUIDITY_PULLED` and reached reading 10; signing released the trade (balance 100 → 125 hUSDT). New trade showed Verified USDT with its rate, and the demo fake USDT was blocked. The standalone replay loaded. The app was not reinstalled or its data cleared.
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
@@ -312,8 +314,7 @@ adb emu automation play $ANDROID_HOME/emulator/resources/macros/Walk_to_image_ro
 The first native build is slow and memory hungry (this Mac has 16 GB). Close other apps first; later builds take under a minute.
 
 ## Next
-1. Commit the Vercel runtime fixes.
-2. Point the app at the deployed backend, build the release APK, then test install, connect, sign, and the end-to-end demo with that build.
+1. Build the release APK against the deployed backend, then test install, connect, sign, and the end-to-end demo with that build.
 
 ## Decisions
 - Template `expo-web3js-minimal` over `expo-web3js-wallet`: smaller, already has MWA connect and sign, and has no `react-native-webview` dependency.
@@ -321,7 +322,7 @@ The first native build is slow and memory hungry (this Mac has 16 GB). Close oth
 
 ## Known issues
 - `AppConfig.uri` is still the template's `https://example.com` (used by the Sign In button).
-- The app still talks to the local server through `adb reverse`, not the deployed API.
+- The replay advances every 1.2 s (`STEP_MS` in `replay-player.tsx`); the phase brief asked for 2 s.
 - Faucet limits live in memory, so they reset on restart and are per instance on serverless hosting. Keep the faucet wallet's balance small, or add a shared store before judging.
 - A trust card costs up to about 32 CoinGecko calls. There is only the 30 s cache and no rate limit on `/api/wallet`.
 - CoinGecko reports authorities as present or revoked, so a handover from one key to another raises no alarm.
