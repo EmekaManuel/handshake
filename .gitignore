@@ -1,0 +1,14 @@
+# secrets: every .env file stays out of git; only the blank examples are committed
+.env
+.env.*
+!.env.example
+*-keypair.json
+
+node_modules/
+dist/
+.DS_Store
+
+# Anchor / Rust
+target/
+.anchor/
+test-ledger/
