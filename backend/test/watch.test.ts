@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createApp } from '../src/app'
+import { createApp } from '../src/routes'
 import { parseHolders, parsePool } from '../src/coingecko'
 import { USDC_MINT, USDT_MINT } from '../src/constants'
 import { buildBaseline } from '../src/risk'

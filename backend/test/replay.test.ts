@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { createApp } from '../src/app'
+import { createApp } from '../src/routes'
 import { stubCg } from './helpers'
 
 it('plays LIBRA through the live watchdog rules and reports unavailable signals', async () => {

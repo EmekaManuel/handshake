@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createApp } from '../src/app'
+import { createApp } from '../src/routes'
 import { CgError, parseWalletBalances, parseWalletPnl, parseWalletTrades } from '../src/coingecko'
 import type { CoinGecko, WalletTrades } from '../src/types'
 import { WINDOWS, readAge, tradeWindows, walletCard } from '../src/wallet'

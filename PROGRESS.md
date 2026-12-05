@@ -282,6 +282,10 @@ The first build of the seller screen crashed on opening the trade room: the Reac
 - **Checks.** App type check, lint, formatting and 22 tests passed. Backend type check and 100 tests passed, including refusal of forged, expired, cross-trade and closed-trade release codes. Recorder type check passed.
 - **Test setup.** The updated backend ran on loopback port 8788, with the emulator’s port 8787 forwarded to it. Practice rate limits remain per server instance. Deployment, a release APK and physical-device testing remain open.
 
+## Vercel build fix (5 Dec 2026)
+
+Vercel selected the route factory in `src/app.ts` and its TypeScript 7 build failed with `TS2688`. Renamed the factory file to `src/routes.ts` so Vercel discovers `src/index.ts`, and pinned the backend to TypeScript 6.0.3. The Vercel dry run confirmed that local environment files are excluded. A clean install and local Vercel production build passed, along with the backend type check and 100 tests. The production deployment needs a retry.
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home

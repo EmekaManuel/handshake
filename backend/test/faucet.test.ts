@@ -1,6 +1,6 @@
 import { Keypair, PublicKey } from '@solana/web3.js'
 import { describe, expect, it } from 'vitest'
-import { createApp, type AppDeps } from '../src/app'
+import { createApp, type AppDeps } from '../src/routes'
 import { createLimiter } from '../src/limiter'
 import { isWalletAddress } from '../src/solana'
 import type { CoinGecko } from '../src/types'

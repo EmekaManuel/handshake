@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { createApp } from './app'
+import { createApp } from './routes'
 import { createCoinGecko } from './coingecko'
 import { createPracticeChain, type PracticeChain } from './escrow'
 import { createSolanaFaucet, type Faucet } from './faucet'
