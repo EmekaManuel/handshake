@@ -14,7 +14,7 @@ export const tradeTokens = (trade: Trade | null): number | null => {
   return trade && token ? fromBaseUnits(trade.amount, token.decimals) : null
 }
 
-/** What the trade's coins are called: practice USDT or SOL. */
+/** What the trade's coins are called: hUSDT or SOL. */
 export const tradeSymbol = (trade: Trade | null): string => (trade ? (escrowToken(trade.mint)?.symbol ?? 'coins') : 'coins')
 
 /** CoinGecko's rate for the reference token right now. */

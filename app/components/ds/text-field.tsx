@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { ReactNode, useState } from 'react'
 import { TextInput, TextInputProps, View } from 'react-native'
 import { Icon } from '@/components/ds/icon'
 import { T } from '@/components/ds/text'
@@ -10,6 +10,7 @@ export function TextField({
   helper,
   error,
   suffix,
+  suffixAccessory,
   mono,
   shortenAddress,
   ...input
@@ -18,6 +19,8 @@ export function TextField({
   helper?: string
   error?: string
   suffix?: string
+  /** Sits after the suffix, e.g. a small info button. */
+  suffixAccessory?: ReactNode
   mono?: boolean
   shortenAddress?: boolean
 }) {
@@ -64,6 +67,7 @@ export function TextField({
             {suffix}
           </T>
         ) : null}
+        {suffixAccessory ? <View style={{ alignSelf: 'center' }}>{suffixAccessory}</View> : null}
       </View>
       {error ? (
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: space[1] }}>

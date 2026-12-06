@@ -10,6 +10,7 @@ import { Icon, IconName } from '@/components/ds/icon'
 import { Sheet } from '@/components/ds/sheet'
 import { T } from '@/components/ds/text'
 import { TEST_TOKEN_SYMBOL } from '@/features/escrow/config'
+import { TestMoneyInfo } from '@/features/wallet/test-money-info'
 import { useBalances, useRefreshChain } from '@/features/escrow/use-trades'
 import { fonts, radius, space, useTheme } from '@/theme'
 import { apiPost } from '@/utils/api'
@@ -40,12 +41,15 @@ export function Balance({ address, faucet }: { address: PublicKey; faucet: Retur
           </T>
           <Badge dot label="Practice money" tone="brand" />
         </View>
-        <T style={{ fontFamily: fonts.bold, fontSize: 36, letterSpacing: -0.9, lineHeight: 40 }}>
-          {data ? tokens(data.token) : '—'}
-          <T color="ink-muted" style={{ fontFamily: fonts.semibold, fontSize: 18, letterSpacing: 0 }}>
-            {` ${TEST_TOKEN_SYMBOL}`}
+        <View style={{ alignItems: 'center', flexDirection: 'row', gap: space[2] }}>
+          <T style={{ fontFamily: fonts.bold, fontSize: 36, letterSpacing: -0.9, lineHeight: 40 }}>
+            {data ? tokens(data.token) : '—'}
+            <T color="ink-muted" style={{ fontFamily: fonts.semibold, fontSize: 18, letterSpacing: 0 }}>
+              {` ${TEST_TOKEN_SYMBOL}`}
+            </T>
           </T>
-        </T>
+          <TestMoneyInfo symbol={TEST_TOKEN_SYMBOL} />
+        </View>
         <T color="ink-muted" v="body-sm">
           {data ? `${data.sol.toFixed(3)} SOL for network fees` : balances.isPending ? 'Reading balances…' : null}
         </T>

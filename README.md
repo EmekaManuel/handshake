@@ -26,10 +26,12 @@ You need an Android phone or emulator and a wallet that supports Mobile Wallet A
 1. Install Fake Wallet. With an emulator running: `npx solana-mobile@latest device install fakewallet`
 2. Download the APK from the [latest release](../../releases/latest) and install it: `adb install handshake-v1.0.2.apk` (or open the file on the phone and allow the install).
 3. Open Handshake, allow notifications when asked, tap **Connect wallet** and authorize in the wallet.
-4. Tap **Get test funds**. The faucet sends 0.05 devnet SOL and 100 hUSDT, once per wallet per day.
+4. Tap **Get practice money**. The faucet sends 0.05 devnet SOL and 100 hUSDT (the devnet test token; tap the small info icon next to it in the app for a short explanation), once per wallet per day.
 5. Tap **Practice trade**, then **Start practice trade**. A bot locks 25 hUSDT for you.
 6. Scroll down and tap **Play replay**. A recording of a real rug plays and the alarm fires. Tap **Back to replay**.
 7. Tap **Sign and release with bot** and approve in the wallet. The tokens arrive in your wallet.
+
+The v1.0.2 release predates the plain-language screens, the coin select, paying with SOL or SKR and the trade link preview described below. They are in the source and in current builds (see Setup), not in that APK.
 
 Then try the checks: **New trade** (before connecting, **Check a token first**) → **Paste a mint** → **Fake USDT**. The app says it is not the real USDT, names the real mint, and keeps **Lock** disabled.
 
@@ -37,7 +39,7 @@ Then try the checks: **New trade** (before connecting, **Check a token first**) 
 
 ## How a trade works
 
-1. **Check.** The seller picks the token. Handshake runs the real-coin check, shows the naira rate and its 7-day range, a risk score and the buyer's trust card.
+1. **Check.** The seller picks the coin from a select: USDT, SOL, SKR, anything else their wallet holds, or any coin by address. Handshake runs the real-coin check, shows the naira rate and its 7-day range, a risk score and the buyer's trust card.
 2. **Lock.** The seller signs one transaction that moves the tokens into escrow and records the reference token and agreed rate as a memo.
 3. **Watch.** While the trade room is open, the watchdog compares the token with its state at the start every 30 seconds. An alarm rings, vibrates and offers a re-quote (both sides sign the new rate) or a way out.
 4. **Release.** The buyer signs a short-lived code. The seller's phone checks it against devnet, the seller counts the cash and releases.
@@ -51,8 +53,9 @@ All calls go through [`backend/`](backend/), which holds the API key and caches 
 | Step of a trade | CoinGecko endpoints | What breaks without it |
 | --- | --- | --- |
 | **Real-coin check** (before every lock, USDT and USDC included) | `/onchain/networks/solana/tokens/{mint}/info`, `/coins/{id}`, `/search?query={symbol}` | A look-alike "USDT" is indistinguishable from the real one. Lock stays disabled until the check answers. |
-| **Naira rate band and 7-day range** | `/onchain/simple/networks/solana/token_price/{mint}`, `/simple/price?ids=tether&vs_currencies=usd,ngn`, `/coins/tether/market_chart?vs_currency=ngn&days=7` | There is no rate to agree on and no way to tell whether today's naira rate is unusual. Lock stays disabled. |
+| **Naira rate band and 7-day range** | `/onchain/simple/networks/solana/token_price/{mint}`, `/simple/price?ids=tether&vs_currencies=usd,ngn`, `/coins/{tether, solana or seeker}/market_chart?vs_currency=ngn&days=7` (the range is shown for those coins; other coins show today's rate only) | There is no rate to agree on and no way to tell whether today's naira rate is unusual. Lock stays disabled. |
 | **Risk score and starting snapshot** | `/onchain/networks/solana/tokens/{mint}/info`, `.../tokens/{mint}/top_holders`, `.../tokens/{mint}/pools`, token price | No warning about mint or freeze authority, concentrated holders or thin liquidity, and nothing for the watchdog to compare against. Lock stays disabled. |
+| **Coin select and "can you sell it?"** | `/onchain/wallets/{address}/balances` (what the seller holds, priced in naira), `.../tokens/{mint}/pools` (the biggest pool, to compare the trade with) | The select cannot show what you hold, and nothing warns when a trade is too big for the market to absorb: over 2% of the biggest pool warns, over 10% blocks Lock. |
 | **Trust card** (the other wallet) | `/onchain/wallets/{address}/pnl`, `/onchain/networks/solana/wallets/{address}/trades`, `/onchain/wallets/{address}/balances`, plus the risk endpoints for its largest holdings | The other side is an anonymous string: no age, trade count, realised PnL or share of high-risk tokens. |
 | **Watchdog alarms** | token price, `/simple/price`, `.../tokens/{mint}/info`, `.../top_holders?holders=40`, `.../tokens/{mint}/pools`, `/onchain/networks/solana/pools/{pool}` | A price crash, pulled liquidity, a whale selling or a changed authority goes unnoticed until the tokens are already worth less. |
 | **Re-quote after an alarm** | the naira rate endpoints above | Neither side has a current reference for a new price. |
@@ -63,9 +66,9 @@ Remove CoinGecko and what is left is a bare escrow: the app will not let you loc
 
 **Real-coin check.** `VERIFIED` when CoinGecko lists this exact mint as the coin's Solana contract. `IMPOSTER` when a well-ranked coin with the same symbol or name has a different contract: Lock is blocked and the real mint is named. Otherwise `UNLISTED`, which needs an "I understand" tick.
 
-**Risk score.** Starts at 100 (higher is safer): mint authority −25, freeze authority −20, top-10 holders over 50% −20, top pool liquidity under $50k −20, top pool younger than 7 days −10, over 70% sells in the last hour −10. 70 and up is Low risk, 40–69 Medium, under 40 High. The official USDT and USDC mints are scored on liquidity only.
+**Risk score.** Starts at 100 (higher is safer): mint authority −25, freeze authority −20, top-10 holders over 50% −20, top pool liquidity under $50k −20, top pool younger than 7 days −10, over 70% sells in the last hour −10. 70 and up is Low risk, 40–69 Medium, under 40 High. The official USDT and USDC mints, and wrapped SOL, are scored on liquidity only: SOL has no creator, and its biggest "holders" are exchange and pool accounts, so concentration and pool age say nothing about it.
 
-**Watchdog rules.** Price 3% or more away from the agreed naira rate; top pool liquidity down 30% or more; a top-10 holder's balance down 10% or more (liquidity pool accounts excluded); mint or freeze authority switched on or revoked. Official USDT and USDC are watched on naira price only.
+**Watchdog rules.** Price 3% or more away from the agreed naira rate; top pool liquidity down 30% or more; a top-10 holder's balance down 10% or more (liquidity pool accounts excluded); mint or freeze authority switched on or revoked. Official USDT and USDC are watched on naira price only; wrapped SOL is not judged on its big holders, for the same reason as above.
 
 Every screen that shows this data says "Data provided by CoinGecko" and links to [CoinGecko](https://www.coingecko.com/?utm_source=handshake&utm_medium=referral).
 
@@ -81,7 +84,7 @@ A native Expo / React Native app scaffolded from the official Solana Mobile temp
 | Practice release | sign a message, sent to the bot, which runs the same checks as the seller's phone |
 | Wallet tools (from the template) | sign in, sign a message, send a transaction |
 
-Phone features: camera scanning of wallet addresses and release codes, a high-importance Android notification channel with its own sound and vibration, a looping full-screen alarm, and `handshake://trade/<address>` invite links.
+Phone features: camera scanning of wallet addresses and release codes, a high-importance Android notification channel with its own sound and vibration, a looping full-screen alarm, and trade links. Each trade has one link (`<API>/api/actions/trade/<trade address>`): in a chat app it shows a preview card (amount, naira value, status), and its page opens the app through `handshake://trade/<address>`. A Solana Actions client (Blink) sees the same link as a card with **Open in Handshake** and **Cancel trade**. Cancel is the only on-chain button, and the server builds it only for the trade's buyer; release stays in the app because it needs the in-person code.
 
 **Release code.** The buyer signs `handshake:v1:<trade address>:<unix time>`. Before the Release button unlocks, the seller's phone checks the shape of the code, that it is for this trade, that the tokens are still in escrow, that it names the trade's buyer, that the signature is the buyer's, and that it is no older than 120 seconds.
 
@@ -171,8 +174,8 @@ Funding the faucet and bot takes about 4.2 devnet SOL on top of the deployment. 
 
 | Where | Command | Covers |
 | --- | --- | --- |
-| `backend/` | `npm test` | verification, quotes, risk score, trust card, watchdog, replay, faucet, practice (100 tests, against recorded CoinGecko responses) |
-| `app/` | `npm test` | release codes, re-quote agreement, error messages and API client (27 tests) |
+| `backend/` | `npm test` | verification, quotes, risk score, trust card, watchdog, replay, faucet, practice (128 tests, against recorded CoinGecko responses) |
+| `app/` | `npm test` | release codes, re-quote agreement, error messages and API client (30 tests) |
 | `program/` | `anchor test --validator legacy` | each instruction, wrong signers, early reclaim, double release (15 tests) |
 
 ## Known limitations
@@ -184,7 +187,7 @@ Funding the faucet and bot takes about 4.2 devnet SOL on top of the deployment. 
 - Devnet only. A transaction expires if the wallet stays open for about a minute; the app says so and you retry.
 
 **The watchdog**
-- In the app it checks every 30 seconds while the trade room is open. Alarms while the phone is locked come from a separate background watcher (Cloudflare Worker, Cloudflare D1 and Expo push). The code and its local tests are in this repository, but it only works once its Firebase, Expo and Cloudflare accounts are set up ([setup](docs/background-alarms.md)), and no locked-phone alarm has been received on a device yet. Until then, treat the watchdog as foreground only.
+- In the app it checks every 30 seconds while the trade room is open. Alarms while the phone is locked come from a separate background watcher (Cloudflare Worker, Cloudflare D1 and Expo push). The code and its local tests are in this repository. The Firebase, Expo and Cloudflare accounts are now set up ([setup](docs/background-alarms.md)) and the scheduler is deployed, but no locked-phone alarm has been received on a device yet and the every-minute schedule has not been confirmed to fire steadily. Until that is checked, treat the watchdog as foreground only.
 - The buyer's phone compares against the token as that phone first saw it, which can be later than the lock.
 - A handover of mint or freeze authority from one key to another raises no alarm, because CoinGecko reports only whether the authority exists.
 - Holding the "Watchdog" title opens a developer switch that forces alarms. Each is labelled "Test alarm".
@@ -200,9 +203,12 @@ Funding the faucet and bot takes about 4.2 devnet SOL on top of the deployment. 
 **Hosting and testing**
 - Faucet and practice rate limits are held in memory, so they are per server instance.
 - Tested on an Android emulator with Fake Wallet only. Release by camera scan has not been tested between two physical phones.
-- The home-screen widget was checked on one emulator launcher only (both sizes, rate and "Locked, watching"). Its alarm state has not been seen on a device.
+- The home-screen widget was checked on one emulator launcher only (both sizes, rate and "Locked, watching"). Dark mode and resizing have not been checked on a device.
 - "Seeker verified" reads the Seeker Genesis Token on Solana mainnet with Solana Mobile's official package. It was checked against one known holder and one non-holder through the live API, not on a Seeker phone. It shows which kind of phone a wallet is, not that the person is trustworthy.
 - SKR can be priced, checked and watched like any token, but the escrow still locks the devnet test token, so no real SKR changes hands.
+- SOL trades lock devnet wrapped SOL. A lock was run on an emulator; release, cancel and reclaim of a SOL trade have not been run on a device yet. By design, on release or cancel the receiver gets wrapped SOL (Home shows a "Turn into SOL" card), and reclaim turns it back in the same transaction.
+- The trade link preview was checked in a chat app and the Blink routes against the live API. Signing **Cancel** from a wallet through a Blink client, and how a Blink site such as dial.to shows the link, have not been tested. A Blink client may also need the domain registered with it before it shows the card.
+- The coin select reads the seller's mainnet holdings, because a devnet wallet holds only practice coins. Coins CoinGecko cannot price are not listed; paste their address instead.
 
 ## dApp Store preparation
 

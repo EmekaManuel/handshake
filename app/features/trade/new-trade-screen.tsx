@@ -11,6 +11,7 @@ import { Choices } from '@/components/ds/choice'
 import { Screen } from '@/components/ds/screen'
 import { T } from '@/components/ds/text'
 import { TextField } from '@/components/ds/text-field'
+import { TestMoneyInfo } from '@/features/wallet/test-money-info'
 import { VerifyBadge } from '@/components/verify-badge'
 import { AccountFeatureConnect } from '@/features/account/account-feature-connect'
 import { toBaseUnits } from '@/features/escrow/amounts'
@@ -198,13 +199,14 @@ export function NewTradeScreen() {
           error={amountText.length > 0 && units === null ? 'Enter an amount above zero.' : undefined}
           helper={
             validMint === WSOL_MINT
-              ? 'You lock practice SOL. CoinGecko prices real SOL.'
-              : 'You lock practice money. CoinGecko prices the coin you picked.'
+              ? 'You lock test SOL. CoinGecko prices real SOL.'
+              : 'You lock test money. CoinGecko prices the coin you picked.'
           }
           inputMode="decimal"
           label="You sell"
           onChangeText={setAmountText}
           suffix={lockSymbol}
+          suffixAccessory={locked ? <TestMoneyInfo symbol={lockSymbol} /> : undefined}
           value={amountText}
         />
 

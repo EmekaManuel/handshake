@@ -23,7 +23,7 @@ const KNOWN: [RegExp, string][] = [
   ],
   [/took too long to answer/i, 'We didn’t get an answer in time. Check your connection and retry.'],
   [/couldn’t be read|server returned an error/i, 'The service didn’t respond as expected. Wait a moment and retry.'],
-  [/no practice USDT yet|not enough practice USDT/i, 'You’re short of practice money. Get some on Home.'],
+  [/no hUSDT yet|not enough hUSDT/i, 'You don’t have enough hUSDT. Get practice money on Home.'],
   [/not enough devnet SOL|insufficient lamports/i, 'You’re short of SOL. Get practice money on Home.'],
   [/already closed|accountnotinitialized.*trade/i, 'The trade is closed. Go back and check its status.'],
   [/connect a wallet first/i, 'Connect your wallet and retry.'],
