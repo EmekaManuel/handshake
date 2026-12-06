@@ -439,6 +439,31 @@ Switching the emulator between light and dark while Fake Wallet was open to auth
 - **SOL risk card:** the "top 10 holders own 60%" and "pool is new" deductions came from exchange and pool accounts and a recently created top pool, not from anything wrong with SOL. Wrapped SOL now skips those and the sell-share rule like USDT/USDC do, and keeps the liquidity rule (a deliberate deviation from the brief, which only names stablecoins). Real data: SOL scores 100, Low, no reasons.
 - **Watchdog on SOL trades:** the whale-selling rule read the same exchange and pool accounts, so it could have cried wolf. For wrapped SOL the watchdog now does not fetch holders, skips that rule and doesn't count it as a missing check; price, liquidity and authority checks stay. The panel hides the Big holders row and says why. Two new tests; 128 backend tests pass. Needs a backend deploy and an emulator look.
 
+## Background alarms: set up and tested on the emulator (6 Dec 2026)
+
+**Set up (all by CLI except where noted):** Firebase project `handshake-p2p-7f3a` with the Android app `com.handshake.p2p` (`app/google-services.json`, git-ignored); Expo project `@emekamanuel/handshake` (`owner` and project ID in `app.json`, a minimal `eas.json` so `eas credentials` runs); Cloudflare D1 `handshake-watch` with the schema applied; Worker `handshake-watch-scheduler` deployed with the every-minute cron; Vercel redeployed.
+
+**Where each secret lives (names only):**
+- Vercel production: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID`, `CLOUDFLARE_D1_API_TOKEN` (added by the user), `WATCH_CRON_SECRET`.
+- Worker secret: `WATCH_CRON_SECRET` (same value; generated into `~/handshake-secrets/watch-cron-secret`, outside the repo).
+- Expo credentials: the FCM V1 service account key (file kept at `~/handshake-secrets/fcm-service-account.json`).
+- `EXPO_PUSH_ACCESS_TOKEN` not set (enhanced push security is not on).
+
+**Tested on the emulator (Google APIs image, Fake Wallet, devnet):**
+- Registration: the wallet signs one message and the app stores the buyer's registration (checked in D1 with an Expo push token).
+- A queued test alarm ("Replay · Harder to sell") was delivered by Firebase while the screen was off; tapping it opened the alarm sheet marked "Replay test".
+- After `adb shell am kill`, a second alarm was delivered and Android started a fresh app process for it (notification posted after the kill).
+- The cron runs every minute: the runner's next-check time in D1 advanced on every minute.
+
+**Not verified:** a physical phone; the force-stop case (Android blocks push until the app is relaunched); Expo push receipts; `wrangler tail` printed no events even though ticks ran; that the FCM v1 API is enabled beyond the fact that delivery worked; that the alarm audibly rang (to be confirmed by a person).
+
+**Problems met:**
+- Wrangler's saved login had no D1 permission (error 10000); logging in again fixed it. The Cloudflare account needed a `workers.dev` subdomain before a cron schedule would register; the first deploy left the schedule unapplied until `wrangler triggers deploy` re-applied it.
+- `brew install --cask google-cloud-sdk` failed (a broken Python 3.15 from Homebrew), so gcloud was skipped and the FCM key was generated in the Firebase console.
+- The first FCM key was pasted into the chat. It was rotated (a new key is the one in use). **The old key (ID starting `673bbf4`) still needs deleting in the Firebase console.**
+- Fake Wallet makes new keys each time it restarts, so an old authorization crashes it with "Unknown public key for signing request". Disconnect and reconnect after any emulator restart.
+- The first registration attempt showed "Couldn't connect"; Retry succeeded. The cause was not found and may be a network blip on the emulator.
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
