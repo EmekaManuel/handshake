@@ -55,7 +55,7 @@ Not yet checked: the wallet PnL and trades endpoints for the trust card (Phase 4
 | --- | --- | --- |
 | Official USDT | `Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB` | VERIFIED, risk 100 Low |
 | Fake USDT ("Tether USD", symbol USDT, about $1.00, about $36k liquidity, 83% in top 10 holders) | `HBiHPHC6JFCE3cfCrERiFnJUVTzGErhZm9RmsTtzDJUb` | IMPOSTER, names the real mint, risk 60 Medium |
-| Unlisted long-tail (pump.fun token, pool about 1 day old, about $46k liquidity) | `4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump` | UNLISTED, risk 70 Low |
+| Unlisted token (Wrapped NEAR, pool since Sep 2026, about $175k liquidity) | `3ZLekZYq2qkZiSpnSvabjit34tUkjSwD1JFuW9as9wBG` | UNLISTED, risk 100 Low (checked 6 Dec 2026) |
 | Listed long-tail | BONK `DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263` | VERIFIED |
 
 These are live tokens and will drift. Re-check them before recording the demo.
@@ -64,7 +64,7 @@ These are live tokens and will drift. Re-check them before recording the demo.
 - `backend/`: Hono + TypeScript. CoinGecko client with 30 s cache (failures never cached), `GET /api/verify`, `/api/quote`, `/api/risk`, JSON errors only.
 - 43 unit tests pass (`npm test` in `backend/`): VERIFIED, IMPOSTER, UNLISTED, each risk deduction and its boundary, stablecoin rule, baseline, quote maths, parsers on real recorded responses.
 - Ran locally against live CoinGecko: results in the demo table above.
-- App: New trade screen (token, amount, real-coin badge, naira band with 7-day range, risk card, "Data from CoinGecko").
+- App: New trade screen (token, amount, real-coin badge, naira band with 7-day range, risk card, "Data provided by CoinGecko").
 - Checked on the emulator against the local backend (`adb reverse tcp:8787 tcp:8787`):
   - Official USDT: Verified, naira band with today at 15% of the 7-day range, risk 100 Low.
   - Fake USDT: Imposter, "The real one is Es9v…wNYB", Lock disabled with "Blocked: this is not the real coin", risk 60 Medium.
@@ -365,6 +365,46 @@ Release: https://github.com/EmekaManuel/handshake/releases/tag/v1.0.1, `handshak
 
 Switching the emulator between light and dark while Fake Wallet was open to authorize failed that one connection; connecting again worked.
 
+## Phase 2 Prompt 11 — background alarms (6 Dec 2026)
+
+- Kept the API on Vercel. Cloudflare D1 stores registrations, limits, alarm state and Expo delivery receipts. A Cloudflare Worker calls the protected watchdog endpoint every minute.
+- Each party signs once per trade and device to register their push token. The scheduler checks the devnet escrow, uses the existing watchdog rules, and re-arms a signal after five continuous clear minutes. It removes closed trades and devices Expo reports as unregistered.
+- The trade room registers after lock or join. Tapping a push opens the room and alarm sheet using the notification's message, including on cold start. Long-press **Background alarms** to schedule a private LIBRA replay alarm for that device. The first scheduler check after the ten-second delay sends it.
+- Local checks passed with 107 backend tests, 29 app tests, both type checks, Expo lint and Prettier. SQLite tests cover registration, deduplication, replay and cleanup. A mocked Expo HTTP test verifies the delivery payload. Android JavaScript export passed.
+- Firebase and Expo FCM credentials and a Cloudflare D1 database are still needed. The backend and scheduler must be deployed and the new APK installed before the locked-phone acceptance test. [Setup and test steps](docs/background-alarms.md)
+
+## Phase 2 Prompts 12–16 (6 Dec 2026)
+
+- **Widget API.** `/api/widget` serves the USDT/NGN rate, seven-day range, 24-hour change, timestamp and attribution. Market data caches for 60 seconds. The optional trade parameter reads live devnet escrow state and the latest scheduled watchdog verdict from D1. The launcher widget was built later the same day (see v1.0.2 below).
+- **SKR.** New Trade accepts SKR as a mainnet reference token and uses its own CoinGecko NGN range. Escrow still locks test hUSDT on devnet. Tests check the official listing contract and the quote range. The Genesis badge was added in v1.0.2 (see below). [Solana Mobile](https://solanamobile.com/skr) · [CoinGecko](https://www.coingecko.com/en/coins/seeker)
+- **Trader feedback.** The feedback file is ready for the real Lagos trades. The fix pass is waiting for the observations.
+- **Store assets.** Prepared listing copy, a 512 px icon, a 1200 × 600 banner, four preview images, privacy notice and release metadata. Local Android SDK verification matched the existing signed v1.0.1 APK. Publisher setup, the widget screenshot and a signed Phase 2 build remain open. [Listing packet](dapp-store/README.md)
+- **Checks.** 110 backend tests and 29 app tests passed with type checks and lint. Local listing dimensions, the APK signature and digest, and the configured-secret scan passed. The Android socket was blocked, so the new clean-device run remains open. [Checklist and handoff](docs/phase2-checks.md)
+
+## v1.0.2: widget, Seeker badge, Phase 2 clean-device run (6 Dec 2026)
+
+- **Deployed** the backend to Vercel before building: `/api/widget` and the new `/api/seeker` answer 200 at the public URL. `/api/seeker` returned `seekerVerified: true` for a known Seeker Genesis Token holder and `false` for a fresh wallet, using `@solana-mobile/skr-genesis-token` 1.0.1 against mainnet.
+- **Widget.** `react-native-android-widget` 0.26.1 installs and builds on Expo SDK 58. Two sizes (2x2, 4x2) read `/api/widget` and follow the trade last opened while locked. Found on the emulator: the widget drew blank because the React Compiler rewrote the widget files ("Invalid Hook Call" in the log); `'use no memo'` at the top of both files fixed it.
+- **Seeker badge.** The trust card shows "Seeker verified" with a line saying it does not mean the person is trustworthy.
+- **Credit wording** is now "Data provided by CoinGecko" everywhere in the app, backend and docs.
+- **Demo token.** The unlisted chip is Wrapped NEAR (UNLISTED, risk 100). The old pump.fun token is no longer used in the app.
+- **Fixed while testing:** an unlisted token priced far from $1 showed the naira-against-dollar 7-day range beside its own rate, which made the marker meaningless. The range now shows only for tokens with their own history or worth about $1. The trust card said "No trades in a year" beside "38 trades"; it now says "Over a year" for wallets with trades but none in the lookback.
+
+### Clean-device run (wiped emulator, release APK, Fake Wallet, live API, devnet)
+
+| Check | Result |
+| --- | --- |
+| Clean install, connect, sign | passed |
+| Faucet | passed for one wallet (100 hUSDT, 0.05 SOL); a second wallet was not run |
+| Practice trade: bot lock, replay alarms (price, liquidity), sign, release | passed |
+| Lock a real devnet trade to a Seeker holder; trust card, badge, watchdog | passed |
+| Fake USDT | Imposter, Lock disabled; SKR Verified; Wrapped NEAR Unlisted |
+| Offline | readable error on Practice; New trade showed cached checks |
+| Widget, both sizes, no trade and "Locked, watching" | passed on one emulator launcher |
+| Credit visible on welcome, New trade, trade room, replay alarm | passed |
+| Locked-phone alarm | **not run**: needs Firebase, Expo and Cloudflare set up |
+| Release by camera scan | not rerun (no second screen); it passed in Phase 6 |
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
@@ -386,9 +426,9 @@ adb emu automation play $ANDROID_HOME/emulator/resources/macros/Walk_to_image_ro
 The first native build is slow and memory hungry (this Mac has 16 GB). Close other apps first; later builds take under a minute.
 
 ## Next
-1. Phase 10: the strict-judge audit and the list of links for the submission form.
-2. Try the release APK on a physical phone, and rehearse the two-device release.
-3. Record the demo video.
+1. Set up Firebase, Expo and Cloudflare ([steps](docs/background-alarms.md)) and run the locked-device test.
+2. Run the Lagos trades, apply the resulting fixes, record the demo on two phones.
+3. Register as a dApp Store publisher and take the widget screenshot ([packet](dapp-store/README.md)).
 
 ## Decisions
 - Template `expo-web3js-minimal` over `expo-web3js-wallet`: smaller, already has MWA connect and sign, and has no `react-native-webview` dependency.
@@ -405,6 +445,6 @@ The first native build is slow and memory hungry (this Mac has 16 GB). Close oth
 - Nothing has run on a physical phone. Two-phone release was not rerun on the release APK, and the camera scan was last tested in Phase 6.
 - A local `assembleRelease` is signed with the Android debug key; run `scripts/sign-apk.sh` on it before publishing.
 - A transaction expires if the wallet stays open for about a minute; the app explains it and the user retries.
-- The credit reads "Data from CoinGecko" as in the brief. CoinGecko's attribution guide lists "Data provided by", "Price data by", "Source:" and "Powered by CoinGecko API", and for on-chain data names GeckoTerminal.
-- The unlisted demo token's symbol is "Jesus", and it scores "Low" risk (70).
+- The credit reads "Data provided by CoinGecko", the first wording in CoinGecko's attribution guide (changed from "Data from" after v1.0.1; ships with the next APK). For on-chain data the guide also names GeckoTerminal.
+- The "Unlisted token" demo chip is Wrapped NEAR (replaced a pump.fun token named "Jesus" on 6 Dec 2026). Live pools and listings change, so re-check it on the day. SKR is the verified long-tail example.
 - Emulator only: if Gboard opens its stylus tutorial, run `adb shell settings put secure stylus_handwriting_enabled 0`.

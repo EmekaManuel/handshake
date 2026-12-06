@@ -24,7 +24,7 @@ Handshake puts the tokens in escrow first, then uses CoinGecko data to check and
 You need an Android phone or emulator and a wallet that supports Mobile Wallet Adapter. We tested with the Solana Mobile **Fake Wallet** on an Android emulator. Other wallets and physical phones have not been tested.
 
 1. Install Fake Wallet. With an emulator running: `npx solana-mobile@latest device install fakewallet`
-2. Download the APK from the [latest release](../../releases/latest) and install it: `adb install handshake-v1.0.1.apk` (or open the file on the phone and allow the install).
+2. Download the APK from the [latest release](../../releases/latest) and install it: `adb install handshake-v1.0.2.apk` (or open the file on the phone and allow the install).
 3. Open Handshake, allow notifications when asked, tap **Connect wallet** and authorize in the wallet.
 4. Tap **Get test funds**. The faucet sends 0.05 devnet SOL and 100 hUSDT, once per wallet per day.
 5. Tap **Practice trade**, then **Start practice trade**. A bot locks 25 hUSDT for you.
@@ -67,7 +67,7 @@ Remove CoinGecko and what is left is a bare escrow: the app will not let you loc
 
 **Watchdog rules.** Price 3% or more away from the agreed naira rate; top pool liquidity down 30% or more; a top-10 holder's balance down 10% or more (liquidity pool accounts excluded); mint or freeze authority switched on or revoked. Official USDT and USDC are watched on naira price only.
 
-Every screen that shows this data says "Data from CoinGecko" and links to [CoinGecko](https://www.coingecko.com/?utm_source=handshake&utm_medium=referral).
+Every screen that shows this data says "Data provided by CoinGecko" and links to [CoinGecko](https://www.coingecko.com/?utm_source=handshake&utm_medium=referral).
 
 ## How Solana Mobile is used
 
@@ -184,7 +184,7 @@ Funding the faucet and bot takes about 4.2 devnet SOL on top of the deployment. 
 - Devnet only. A transaction expires if the wallet stays open for about a minute; the app says so and you retry.
 
 **The watchdog**
-- It checks only while the trade room is open. There is no background watching or push.
+- In the app it checks every 30 seconds while the trade room is open. Alarms while the phone is locked come from a separate background watcher (Cloudflare Worker, Cloudflare D1 and Expo push). The code and its local tests are in this repository, but it only works once its Firebase, Expo and Cloudflare accounts are set up ([setup](docs/background-alarms.md)), and no locked-phone alarm has been received on a device yet. Until then, treat the watchdog as foreground only.
 - The buyer's phone compares against the token as that phone first saw it, which can be later than the lock.
 - A handover of mint or freeze authority from one key to another raises no alarm, because CoinGecko reports only whether the authority exists.
 - Holding the "Watchdog" title opens a developer switch that forces alarms. Each is labelled "Test alarm".
@@ -200,6 +200,13 @@ Funding the faucet and bot takes about 4.2 devnet SOL on top of the deployment. 
 **Hosting and testing**
 - Faucet and practice rate limits are held in memory, so they are per server instance.
 - Tested on an Android emulator with Fake Wallet only. Release by camera scan has not been tested between two physical phones.
+- The home-screen widget was checked on one emulator launcher only (both sizes, rate and "Locked, watching"). Its alarm state has not been seen on a device.
+- "Seeker verified" reads the Seeker Genesis Token on Solana mainnet with Solana Mobile's official package. It was checked against one known holder and one non-holder through the live API, not on a Seeker phone. It shows which kind of phone a wallet is, not that the person is trustworthy.
+- SKR can be priced, checked and watched like any token, but the escrow still locks the devnet test token, so no real SKR changes hands.
+
+## dApp Store preparation
+
+The local listing packet has verified v1.0.1 APK metadata, an icon, a banner, four app previews, listing copy and a privacy notice. Publisher registration, the widget screenshot and the Phase 2 device checks are pending. [Listing packet](dapp-store/README.md)
 
 ## Repository
 
@@ -211,4 +218,4 @@ scripts/   Test token, faucet and bot funding, replay recorder
 docs/      Screenshots and demo script
 ```
 
-Data from [CoinGecko](https://www.coingecko.com/?utm_source=handshake&utm_medium=referral).
+Data provided by [CoinGecko](https://www.coingecko.com/?utm_source=handshake&utm_medium=referral).

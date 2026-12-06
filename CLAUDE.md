@@ -11,7 +11,7 @@ Built for the Long Tail hackathon (Coingecko API x Superteam), **Solana Mobile t
 1. Native Android app (Expo / React Native), scaffolded from the official template (`npx solana-mobile@latest create`). No web view, PWA or wrapped web app.
 2. Wallet connect and sign through Mobile Wallet Adapter must work on a fresh install with the Fake Wallet.
 3. **No Coingecko API key in the app or the repo.** All Coingecko calls go through `backend/`. Only `EXPO_PUBLIC_*` values that are safe to publish go in the app.
-4. Coingecko data is attributed on every screen that shows it ("Data from CoinGecko" with a link, per the attribution guide).
+4. Coingecko data is attributed on every screen that shows it ("Data provided by CoinGecko" with a link, per the attribution guide).
 5. Every README claim must match working code. Never write that something works until it has been run.
 6. Deployed against devnet.
 

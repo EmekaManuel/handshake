@@ -1,6 +1,6 @@
 # Demo video script (target 2:55, limit 3:00)
 
-Two Android devices, **Seller** and **Buyer**. Keep "Devnet" and "Data from CoinGecko" visible in shots.
+Two Android devices, **Seller** and **Buyer**. Keep "Devnet" and "Data provided by CoinGecko" visible in shots.
 
 ## Before recording
 
@@ -26,10 +26,16 @@ Two Android devices, **Seller** and **Buyer**. Keep "Devnet" and "Data from Coin
 | 2:02–2:28 | Buyer: **Show release QR** → approve. Seller: **Scan to release**. Checks turn green, **Release** → approve. Both show Released. | "At the meet-up the buyer signs a code that lasts two minutes. The seller's phone checks it against the chain. Count the cash, release, done." |
 | 2:28–2:40 | **New trade** → **Paste a mint** → **Fake USDT**. "Not the real USDT", Lock disabled. | "And the classic trick: a token calling itself USDT. CoinGecko names the real contract, and Lock stays off." |
 | 2:40–2:50 | **Practice trade** → **Start practice trade**: the bot's locked tokens appear. | "No second person? Practice mode runs a whole trade against a bot." |
-| 2:50–2:55 | Title card: Handshake · repository link · "Data from CoinGecko" · Built on Solana · Solana Mobile. Replay sources: CoinGecko, GeckoTerminal. | "Handshake. CoinGecko watches the deal, Solana holds it." |
+| 2:50–2:55 | Title card: Handshake · repository link · "Data provided by CoinGecko" · Built on Solana · Solana Mobile. Replay sources: CoinGecko, GeckoTerminal. | "Handshake. CoinGecko watches the deal, Solana holds it." |
 
 ## If something goes differently
 
 - **A real alarm fires on the SOL trade.** Use it: it is the product working. Re-quote straight from the alarm.
 - **The wallet reports an expired transaction.** Tap again and approve promptly.
 - **Rehearsing alarms on a live trade.** Holding the "Watchdog" title opens a developer switch. Its alarms are labelled "Test alarm"; do not present them as real.
+
+## Phase 2 shots
+
+**Widget (tested on the emulator).** In the 2:40–2:50 slot, show the home-screen widget: the USDT rate, then "Locked, watching" while a trade is open. Keep "Data provided by CoinGecko" in shot. Tapping it opens Handshake.
+
+**Locked-phone notification (not tested yet).** It needs the Firebase, Expo and Cloudflare setup in [background-alarms.md](background-alarms.md). Once a locked-phone alarm has actually rung on a device, use the 1:20–1:42 slot: queue **Fire test alarm in 10 seconds**, lock the phone, cut the wait, show it ring and tap into the trade room. Keep the **Replay test** label visible. Until then, do not show or claim it.
