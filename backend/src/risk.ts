@@ -1,4 +1,4 @@
-import { STABLE_MINTS } from './constants.js'
+import { STABLE_MINTS, WSOL_MINT } from './constants.js'
 import type { Baseline, Holder, Pool, RiskLevel, TokenInfo } from './types.js'
 
 export interface Deduction {
@@ -42,10 +42,11 @@ const plural = (n: number, w: string): string => `${n} ${w}${n === 1 ? '' : 's'}
  * Risk score: start at 100, floor 0.
  * mint authority -25, freeze authority -20, top-10 holders > 50% -20, top pool liquidity < $50k -20,
  * top pool younger than 7 days -10, sells > 70% of last-hour trades -10.
- * Official USDT/USDC (matched by mint, not symbol) skip everything except liquidity.
+ * Official USDT/USDC and wrapped SOL (matched by mint, not symbol) skip everything except liquidity: SOL has
+ * no creator, and its biggest "holders" are exchange and pool accounts, so concentration and pool age say nothing.
  */
 export function scoreRisk({ mint, info, holders, pools, now = new Date() }: RiskInputs): RiskResult {
-  const stable = STABLE_MINTS.has(mint)
+  const stable = STABLE_MINTS.has(mint) || mint === WSOL_MINT
   const deductions: Deduction[] = []
   const missing: string[] = []
   const add = (d: Deduction): void => void deductions.push(d)

@@ -2,6 +2,7 @@ export const USDT_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
 export const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
 export const SKR_MINT = 'SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3'
 export const SKR_COIN_ID = 'seeker'
+export const SOL_COIN_ID = 'solana'
 /** Wrapped SOL, the token form of SOL that the escrow can hold. */
 export const WSOL_MINT = 'So11111111111111111111111111111111111111112'
 

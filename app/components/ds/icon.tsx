@@ -19,6 +19,7 @@ const ICONS = {
   copy: ['M9 9h10v10H9z', 'M5 15V5h10'],
   check: ['M5 12.5l4.5 4.5L19 7.5'],
   x: ['M6 6l12 12', 'M18 6L6 18'],
+  chevronDown: ['M6 9.5l6 6 6-6'],
   arrowLeft: ['M19 12H5', 'M11 6l-6 6 6 6'],
   arrowRight: ['M5 12h14', 'M13 6l6 6-6 6'],
   trend: ['M3 17l6-6 4 4 8-8', 'M15 7h6v6'],

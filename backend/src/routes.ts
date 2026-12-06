@@ -3,7 +3,7 @@ import { addBackgroundWatchRoutes } from './background-watch-routes.js'
 import type { BackgroundWatch } from './background-watch.js'
 import { parseBaseline } from './baseline.js'
 import { CgError } from './coingecko.js'
-import { REFERENCE_COIN_ID, SKR_COIN_ID, SKR_MINT, STABLE_MINTS, USDT_MINT } from './constants.js'
+import { REFERENCE_COIN_ID, SKR_COIN_ID, SKR_MINT, SOL_COIN_ID, STABLE_MINTS, USDT_MINT, WSOL_MINT } from './constants.js'
 import type { ChainTrade, PracticeChain } from './escrow.js'
 import { FAUCET_HUSDT, FAUCET_SOL, type Faucet } from './faucet.js'
 import { createBlink, type BlinkDeps } from './blink.js'
@@ -87,11 +87,13 @@ export function createApp(cg: CoinGecko, deps: AppDeps = {}): Hono {
     const amount = Number(c.req.query('amount'))
     if (!Number.isFinite(amount) || amount <= 0) throw new HttpError(400, 'BAD_AMOUNT', 'amount must be a positive number of tokens')
 
-    const chartIsForToken = ref === SKR_MINT
+    // Coins whose own 7-day naira chart we know the CoinGecko id of; for the rest the range is hidden.
+    const chartCoinId = ref === SKR_MINT ? SKR_COIN_ID : ref === WSOL_MINT ? SOL_COIN_ID : null
+    const chartIsForToken = chartCoinId !== null
     const [priceUsd, usdt, chart, pools] = await Promise.all([
       cg.tokenPriceUsd(ref),
       cg.simplePrice(REFERENCE_COIN_ID, ['usd', 'ngn']),
-      cg.marketChart(chartIsForToken ? SKR_COIN_ID : REFERENCE_COIN_ID, 'ngn', 7),
+      cg.marketChart(chartCoinId ?? REFERENCE_COIN_ID, 'ngn', 7),
       STABLE_MINTS.has(ref) ? Promise.resolve(null) : cg.tokenPools(ref),
     ])
     if (priceUsd === null) throw new HttpError(404, 'NO_PRICE', 'CoinGecko has no price for this token')

@@ -24,7 +24,7 @@ test('unknown errors stay in Details and known errors give a next step', () => {
   const error = new Error(raw)
   assert.equal(errorDetails(error), raw)
   assert.equal(formatError(error, 'Check your connection and retry.'), 'Check your connection and retry.')
-  says('Not enough hUSDT for this trade.', /Get practice money on Home/)
+  says('Not enough practice USDT for this trade.', /short of practice money/)
   says('Sent, but devnet has not confirmed it yet.', /Check the trade before trying again/)
 })
 

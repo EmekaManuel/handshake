@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createApp } from '../src/routes.js'
 import { parseHolders, parsePools, parseTokenInfo } from '../src/coingecko.js'
-import { USDC_MINT } from '../src/constants.js'
+import { USDC_MINT, WSOL_MINT } from '../src/constants.js'
 import { buildBaseline, levelFor, scoreRisk } from '../src/risk.js'
 import type { Holder, Pool } from '../src/types.js'
 import { FAKE_USDT, LONG_TAIL, REAL_USDT, fixture, info, stubCg } from './helpers.js'
@@ -23,6 +23,12 @@ const run = (over: Partial<Parameters<typeof scoreRisk>[0]> = {}) =>
   scoreRisk({ mint: LONG_TAIL, info: info(), holders: holders([5, 4, 3]), pools: [pool()], now: NOW, ...over })
 
 describe('scoreRisk', () => {
+  it('wrapped SOL skips holder concentration, pool age and sell share, but keeps liquidity', () => {
+    const young = pool({ createdAt: '2026-12-03T12:00:00Z', h1Buys: 5, h1Sells: 45 })
+    expect(run({ mint: WSOL_MINT, holders: holders([40, 25]), pools: [young] })).toMatchObject({ score: 100, level: 'Low', reasons: [] })
+    expect(run({ mint: WSOL_MINT, pools: [pool({ reserveUsd: 12_000 })] }).score).toBe(80)
+  })
+
   it('a clean token scores 100 / Low with no reasons', () => {
     expect(run()).toMatchObject({ score: 100, level: 'Low', reasons: [], missing: [] })
   })

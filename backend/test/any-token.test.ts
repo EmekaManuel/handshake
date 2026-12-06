@@ -55,3 +55,20 @@ test('the holdings route needs a wallet address', async () => {
   const res = await ok.request(`/api/holdings?address=${Keypair.generate().publicKey.toBase58()}`)
   expect(res.status).toBe(200)
 })
+
+test('SOL gets its own 7-day naira range, from the solana chart', async () => {
+  const asked: string[] = []
+  const cg = stubCg({
+    tokenPriceUsd: async () => 100,
+    simplePrice: async () => ({ usd: 1, ngn: 1500 }),
+    marketChart: async (id: string) => {
+      asked.push(id)
+      return [{ t: 1, price: 140_000 }, { t: 2, price: 160_000 }]
+    },
+    tokenPools: async () => [{ address: 'P', reserveUsd: 1e9, createdAt: null, h1Buys: 0, h1Sells: 0 }] as never,
+  })
+  const q = (await (await createApp(cg).request(`/api/quote?ref=${WSOL_MINT}&amount=1`)).json()) as { sevenDayUnit?: string; sevenDay: { low: number; high: number } | null }
+  expect(asked).toEqual(['solana'])
+  expect(q.sevenDayUnit).toBe('token')
+  expect(q.sevenDay).toMatchObject({ low: 140_000, high: 160_000 })
+})

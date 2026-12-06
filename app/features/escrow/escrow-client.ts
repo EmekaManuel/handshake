@@ -271,9 +271,9 @@ export function explainFailure(logs: readonly string[] | null | undefined, err: 
   const anchor = /Error Code: (\w+)\. Error Number: \d+\. Error Message: ([^\n]+?)\.?$/m.exec(text)
   if (anchor?.[1] === 'AccountNotInitialized' && /account: trade/.test(text)) return 'This trade is already closed.'
   if (anchor?.[1] === 'AccountNotInitialized' && /account: seller_token/.test(text))
-    return 'This wallet has no hUSDT yet. Get test funds on the home screen.'
+    return 'This wallet has no practice USDT yet. Get test funds on the home screen.'
   if (anchor) return `${anchor[2]}.`
-  if (/insufficient funds/i.test(text)) return 'Not enough hUSDT for this trade.'
+  if (/insufficient funds/i.test(text)) return 'Not enough practice USDT for this trade.'
   if (
     /insufficient lamports/i.test(text) ||
     JSON.stringify(err).includes('AccountNotFound') ||

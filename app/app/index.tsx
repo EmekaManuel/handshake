@@ -35,7 +35,7 @@ function Home({ address }: { address: PublicKey }) {
       overlay={
         sent ? (
           <Snackbar
-            message={`Sent ${sent.sol} SOL and ${sent.husdt} hUSDT${sent.confirmed ? '' : '. Check your balance in a moment.'}`}
+            message={`Sent ${sent.sol} SOL and ${sent.husdt} practice USDT${sent.confirmed ? '' : '. Check your balance in a moment.'}`}
             onDone={faucet.reset}
           />
         ) : faucet.error ? (

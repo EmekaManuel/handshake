@@ -431,6 +431,14 @@ Switching the emulator between light and dark while Fake Wallet was open to auth
 - **Deployed to https://handshake-api-seven.vercel.app and checked live** with the same calls (all passed). The live check caught a bug the local run couldn't: a 15 s shared cache served the JSON to crawlers, which would have broken the chat preview. The route is now `no-store` with `Vary: Accept, User-Agent` (the server keeps its own 15 s card cache). Cancel for the buyer returns a transaction live; the preview PNG takes about 3 s cold.
 - **Not yet checked:** a real WhatsApp preview, dial.to unfurling (it blocks curl, so it needs a browser; some clients only unfurl registered domains), and signing the cancel from the buyer's wallet. Optional per the brief: cut first if time runs short.
 
+## Phase 3 fixes after the first emulator run (6 Dec 2026)
+
+- **Coin picker is a select:** one closed field with the chosen coin and a chevron; tapping it opens a "Choose a coin" sheet. Not yet seen on a device.
+- **"hUSDT" is gone from screens:** Home balance, amount unit, practice screen, faucet message and error texts say "practice USDT" (code names unchanged).
+- **SOL 7-day range:** the quote used a chart only for SKR, so SOL showed "No 7-day prices". SOL now uses CoinGecko's `solana` chart (checked against real data: ₦73,233 to ₦100,442). Other coins still show no range, and the line now says "We don't have a 7-day range for this coin" instead of claiming no prices exist.
+- **SOL risk card:** the "top 10 holders own 60%" and "pool is new" deductions came from exchange and pool accounts and a recently created top pool, not from anything wrong with SOL. Wrapped SOL now skips those and the sell-share rule like USDT/USDC do, and keeps the liquidity rule (a deliberate deviation from the brief, which only names stablecoins). Real data: SOL scores 100, Low, no reasons.
+- **Open risk:** the watchdog's whale-selling rule reads the same holder list for SOL trades, so it may raise false alarms there. Not changed; needs a look before the demo.
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home

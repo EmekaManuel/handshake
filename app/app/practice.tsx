@@ -39,7 +39,7 @@ function PracticeSession({ buyer }: { buyer: string | undefined }) {
         <T accessibilityRole="header" v="headline">
           Try a trade with a practice seller
         </T>
-        <T>1. The practice seller locks 25 hUSDT for you.</T>
+        <T>1. The practice seller locks 25 practice USDT for you.</T>
         <T>2. Play the replay to see what an alarm looks like.</T>
         <T>3. Confirm a code in your wallet to get the coins.</T>
         <T color="ink-muted" v="body-sm">

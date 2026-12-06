@@ -56,7 +56,7 @@ export function QuoteCard({ query, symbol }: { query: Q<Quote>; symbol: string }
             <T v="headline">{headline}</T>
           </View>
           <T color="ink-muted" v="body-sm">
-            No 7-day prices for this coin. Check today’s rate before you agree.
+            We don’t have a 7-day range for this coin. Check today’s rate before you agree.
           </T>
           <Attribution />
         </Card>
