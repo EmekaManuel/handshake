@@ -118,21 +118,44 @@ export function createBlink(cg: CoinGecko, deps: BlinkDeps) {
     return card
   }
 
-  const preview = (card: TradeCard): PreviewCard =>
-    card.open
-      ? {
-          amount: card.amountText!,
-          caption: 'locked for you',
-          naira: card.agreedNaira ? `≈ ${naira(card.agreedNaira)} at the agreed rate` : null,
-          statusWord: STATUS_WORD[card.status],
-          tone: STATUS_TONE[card.status],
-        }
-      : { amount: 'Trade finished', caption: card.lines[0]!, naira: null, statusWord: STATUS_WORD[card.status], tone: 'neutral' }
+  const until = (iso: string) => {
+    const d = new Date(iso)
+    const hm = d.toISOString().slice(11, 16)
+    return `${hm} UTC, ${d.getUTCDate()} ${d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' })}`
+  }
+  const preview = (card: TradeCard): PreviewCard => {
+    if (!card.open)
+      return { amount: 'Trade finished', caption: card.lines[0]!, naira: null, statusTitle: STATUS_WORD[card.status], tone: 'neutral' }
+    const expired = card.status === 'expired'
+    return {
+      amount: card.amountText!,
+      caption: 'locked for you',
+      naira: card.agreedNaira ? `≈ ${naira(card.agreedNaira)} at the agreed rate` : null,
+      today: card.todayNgnPerToken && card.symbol ? `Today ${naira(card.todayNgnPerToken)} per ${card.symbol}` : null,
+      statusTitle: expired ? 'Time’s up' : 'Locked · safe until you meet',
+      statusSub: expired ? 'The seller can take the coins back' : card.expiresAt ? `Until ${until(card.expiresAt)}` : null,
+      action: 'Open ›',
+      tone: STATUS_TONE[card.status],
+    }
+  }
 
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
+  const icon = (tone: BlinkTone) => {
+    const glyph =
+      tone === 'brand'
+        ? '<path d="M8 13.5 L11.5 17 L18 9.5" stroke="var(--surface)" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+        : tone === 'caution'
+          ? '<rect x="11.6" y="6.5" width="2.8" height="8" rx="1.4" fill="var(--surface)"/><circle cx="13" cy="18.3" r="1.7" fill="var(--surface)"/>'
+          : '<rect x="8" y="11.7" width="10" height="2.6" rx="1.3" fill="var(--surface)"/>'
+    return `<svg class="ico" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="13" fill="currentColor"/>${glyph}</svg>`
+  }
+
   function page(card: TradeCard, urls: { self: string; image: string; blink: string }): string {
     const description = card.lines.join(' ')
+    const shown = preview(card)
+    // The card already shows the amount, naira value and status, so list only what it leaves out.
+    const details = card.open ? [card.sellerLine].filter((l): l is string => !!l) : []
     return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(card.title)}</title>
 <meta name="robots" content="noindex">
@@ -141,12 +164,46 @@ export function createBlink(cg: CoinGecko, deps: BlinkDeps) {
 <meta property="og:image" content="${esc(urls.image)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:url" content="${esc(urls.self)}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(card.title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${esc(urls.image)}">
-<style>body{margin:0;background:#f7f6f3;color:#141412;font:16px/1.5 system-ui,sans-serif}main{max-width:480px;margin:0 auto;padding:24px}img{width:100%;border-radius:16px;border:1px solid #e4e2dc}a.b{display:block;text-align:center;padding:14px;border-radius:12px;margin-top:12px;text-decoration:none;font-weight:600}.p{background:#0b6e4f;color:#fff}.s{background:#fff;color:#141412;border:1px solid #8c887e}p{color:#5e5b54}</style></head>
-<body><main><img src="${esc(urls.image)}" alt="${esc(card.title)}"><h1>${esc(card.title)}</h1>${card.lines.map((l) => `<p>${esc(l)}</p>`).join('')}
+<meta name="theme-color" content="#efeeea">
+<style>
+:root{--bg:#efeeea;--surface:#fff;--sunken:#efeeea;--line:#e4e2dc;--ink:#141412;--muted:#5e5b54;--brand:#0b6e4f;--on-brand:#fff;
+--brand-bg:#e3f1ea;--brand-fg:#0a5a41;--caution-bg:#fbf1dc;--caution-fg:#7a4a00;--neutral-bg:#efeeea;--neutral-fg:#141412}
+@media (prefers-color-scheme:dark){:root{--bg:#0a0b0a;--surface:#17181a;--sunken:#0a0b0a;--line:#2a2c2e;--ink:#f2f1ee;--muted:#a4a29c;--brand:#4be39a;--on-brand:#04140d;
+--brand-bg:#10291e;--brand-fg:#6ee7a8;--caution-bg:#2e2108;--caution-fg:#f5c46b;--neutral-bg:#0a0b0a;--neutral-fg:#f2f1ee}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:440px;margin:0 auto;padding:20px 16px 32px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:18px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700}
+.mark{width:22px;height:22px;border-radius:7px;background:var(--brand);display:grid;place-items:center}
+.pill{background:var(--sunken);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+h1{font-size:40px;line-height:1.05;margin:18px 0 2px;font-weight:800;letter-spacing:-.01em}
+.cap{color:var(--muted);margin:0}.naira{font-size:19px;font-weight:700;margin:8px 0 0}
+.bar{display:flex;align-items:center;gap:12px;border-radius:16px;padding:11px 14px;margin-top:16px;text-decoration:none}
+.bar b{display:block}.bar small{display:block;font-size:13px}.bar .go{margin-left:auto;font-weight:700;white-space:nowrap}
+.brand-t{background:var(--brand-bg);color:var(--brand-fg)}.caution-t{background:var(--caution-bg);color:var(--caution-fg)}.neutral-t{background:var(--neutral-bg);color:var(--neutral-fg)}
+.ico{flex:none;width:26px;height:26px}
+ul{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}li{padding:9px 0;border-bottom:1px solid var(--line);color:var(--muted);font-size:15px}
+.credit{font-size:12px;color:var(--muted);margin:12px 0 0}.credit a{color:inherit}
+a.b{display:block;text-align:center;padding:14px;border-radius:14px;margin-top:10px;text-decoration:none;font-weight:700}
+.p{background:var(--brand);color:var(--on-brand)}.s{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.note{color:var(--muted);font-size:14px;margin:18px 4px 0}
+</style></head>
+<body><main>
+<div class="card">
+<div class="top"><span class="brand"><span class="mark"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.3 L6.5 11 L12.5 5" stroke="currentColor" style="color:var(--on-brand)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Handshake</span>${shown.today ? `<span class="pill">${esc(shown.today)}</span>` : ''}</div>
+<h1>${esc(shown.amount)}</h1>
+<p class="cap">${esc(shown.caption)}</p>
+${shown.naira ? `<p class="naira">${esc(shown.naira)}</p>` : ''}
+<a class="bar ${shown.tone}-t" href="handshake://trade/${esc(card.pda)}">${icon(shown.tone)}<span><b>${esc(shown.statusTitle)}</b>${shown.statusSub ? `<small>${esc(shown.statusSub)}</small>` : ''}</span>${shown.action ? `<span class="go">${esc(shown.action)}</span>` : ''}</a>
+${details.length ? `<ul>${details.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
+<p class="credit">Data provided by <a href="https://www.coingecko.com/?utm_source=handshake&amp;utm_medium=referral">CoinGecko</a></p>
+</div>
 <a class="b p" href="handshake://trade/${esc(card.pda)}">Open in Handshake</a>
 <a class="b s" href="${APP_DOWNLOAD_URL}">Get the Handshake app</a>
 <a class="b s" href="${esc(urls.blink)}">See this as a Blink</a>
-<p>This is a practice trade on a test network. Nobody can take the coins while they are locked.</p></main></body></html>`
+<p class="note">A practice trade on Solana’s test network. While the coins are locked they can only go to the buyer when the seller releases them, or back to the seller if the buyer cancels or the time runs out.</p>
+</main></body></html>`
   }
 
   const CRAWLER = /whatsapp|facebookexternalhit|facebot|twitterbot|telegrambot|slackbot|discordbot|linkedinbot|skypeuripreview|googlebot|bingbot|redditbot|pinterest/i
@@ -161,7 +218,14 @@ export function createBlink(cg: CoinGecko, deps: BlinkDeps) {
   const cors = (c: Context) => {
     c.header('Access-Control-Allow-Origin', '*')
     c.header('Access-Control-Allow-Methods', 'GET,POST,PUT,OPTIONS')
-    c.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, Content-Encoding, Accept-Encoding')
+    c.header(
+      'Access-Control-Allow-Headers',
+      'Content-Type, Authorization, Content-Encoding, Accept-Encoding, X-Accept-Action-Version, X-Accept-Blockchain-Ids',
+    )
+    c.header('Access-Control-Expose-Headers', 'X-Action-Version, X-Blockchain-Ids')
+    // Same values as @solana/actions createActionHeaders({ chainId: 'devnet', actionVersion: '2.4' }).
+    c.header('X-Action-Version', '2.4')
+    c.header('X-Blockchain-Ids', 'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1')
   }
   const requirePda = (value: string | undefined): string => {
     if (!isSolanaAddress(value)) throw new HttpError(404, 'NO_TRADE', 'We can’t find this trade.')
