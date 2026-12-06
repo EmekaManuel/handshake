@@ -27,7 +27,7 @@
     "solana-web3js"
   ],
   "main": "./index.js",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "dependencies": {
     "@anchor-lang/core": "^1.2.2",
     "@expo-google-fonts/inter": "^0.4.2",

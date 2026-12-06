@@ -24,7 +24,7 @@ Handshake puts the tokens in escrow first, then uses CoinGecko data to check and
 You need an Android phone or emulator and a wallet that supports Mobile Wallet Adapter. We tested with the Solana Mobile **Fake Wallet** on an Android emulator. Other wallets and physical phones have not been tested.
 
 1. Install Fake Wallet. With an emulator running: `npx solana-mobile@latest device install fakewallet`
-2. Download the APK from the [latest release](../../releases/latest) and install it: `adb install handshake-v1.0.0.apk` (or open the file on the phone and allow the install).
+2. Download the APK from the [latest release](../../releases/latest) and install it: `adb install handshake-v1.0.1.apk` (or open the file on the phone and allow the install).
 3. Open Handshake, allow notifications when asked, tap **Connect wallet** and authorize in the wallet.
 4. Tap **Get test funds**. The faucet sends 0.05 devnet SOL and 100 hUSDT, once per wallet per day.
 5. Tap **Practice trade**, then **Start practice trade**. A bot locks 25 hUSDT for you.

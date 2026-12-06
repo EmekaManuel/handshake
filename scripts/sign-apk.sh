@@ -10,7 +10,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IN="${1:-$ROOT/app/android/app/build/outputs/apk/release/app-release.apk}"
-OUT="${HANDSHAKE_APK_OUT:-$ROOT/dist/handshake-v1.0.0.apk}"
+VERSION="$(sed -nE 's/.*"version": "([0-9.]+)".*/\1/p' "$ROOT/app/app.json" | head -1)"
+OUT="${HANDSHAKE_APK_OUT:-$ROOT/dist/handshake-v$VERSION.apk}"
 KEYSTORE="${HANDSHAKE_KEYSTORE:-$HOME/.handshake/release.keystore}"
 ALIAS="${HANDSHAKE_KEY_ALIAS:-handshake}"
 
