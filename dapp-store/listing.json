@@ -17,11 +17,11 @@
     ]
   },
   "release": {
-    "versionName": "1.0.1",
-    "versionCode": 2,
-    "apkUrl": "https://github.com/EmekaManuel/handshake/releases/download/v1.0.1/handshake-v1.0.1.apk",
-    "sha256": "6e813b71dbec4c957c11af342069bff312409597d8e0284b2c8517742dc5b4a0",
+    "versionName": "1.1.0",
+    "versionCode": 4,
+    "apkUrl": "https://github.com/EmekaManuel/handshake/releases/download/v1.1.0/handshake-v1.1.0.apk",
+    "sha256": "14c55d81f12d8961685b76e37da10e097ea6af42257b68f8320e65068a964835",
     "certificateSha256": "4114b3074555ae0284ec5bee05264fd1c93df35a4971e8db06e27ff7169b0cdb",
-    "whatsNew": "A new welcome screen and a redesigned home screen put your balance, open trades, and practice controls in one place."
+    "whatsNew": "Alarms that reach you with the phone locked, a home-screen widget, plain-language screens, SOL and SKR in the coin select, and a shareable trade link."
   }
 }
