@@ -178,7 +178,7 @@ export function WatchdogSignals({ result }: { result: WatchResult }) {
   const s = result.snapshot
   const alarmed = (type: AlarmType) => result.alarms.some((a) => a.type === type)
   // An official stablecoin is only watched on its naira price, unless something else was raised.
-  const shown = (type: AlarmType) => !s.isStable || alarmed(type)
+  const shown = (type: AlarmType) => (!s.isStable || alarmed(type)) && (type !== 'WHALE_SELLING' || !s.holdersIgnored)
   return (
     <View>
       <Signal
@@ -227,6 +227,10 @@ export function WatchdogSignals({ result }: { result: WatchResult }) {
       {s.isStable ? (
         <T color="ink-muted" style={{ paddingTop: space[2] }} v="body-sm">
           We only watch the naira price for this coin.
+        </T>
+      ) : s.holdersIgnored ? (
+        <T color="ink-muted" style={{ paddingTop: space[2] }} v="body-sm">
+          We don’t watch big holders for SOL. Its biggest holders are exchanges and trading pools, which move money all day.
         </T>
       ) : null}
     </View>

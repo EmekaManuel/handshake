@@ -1,4 +1,4 @@
-import { STABLE_MINTS } from './constants.js'
+import { STABLE_MINTS, WSOL_MINT } from './constants.js'
 import type { Baseline, CoinGecko, Holder, Pool, TokenInfo } from './types.js'
 
 export const PRICE_MOVE_LIMIT = 0.03
@@ -28,6 +28,8 @@ export interface Snapshot {
   /** Baseline top holders, excluding liquidity pools. */
   holders: { watched: number; unseen: number; worstDropPct: number } | null
   authorities: { mint: boolean | null; freeze: boolean | null; changed: ('mint' | 'freeze')[] } | null
+  /** True when the holder list is deliberately not judged (wrapped SOL: its biggest holders are exchange and pool accounts). */
+  holdersIgnored?: boolean
 }
 
 export interface WatchResult {
@@ -91,7 +93,8 @@ function checkHolders(baseline: Baseline['topHolders'], fresh: Holder[]): Snapsh
 
 /**
  * The watchdog rules: compare the token now with the baseline taken at lock.
- * Official USDT/USDC are only watched on their naira price.
+ * Official USDT/USDC are only watched on their naira price. Wrapped SOL skips the big-holder rule: its biggest
+ * "holders" are exchange and pool accounts whose balances move for ordinary reasons, so it would cry wolf.
  */
 export function evaluateWatch(input: WatchInputs): WatchResult {
   const { mint, baseline, agreedNgnPerToken, priceUsd, ngnPerUsd, info, holders, pool, now = new Date() } = input
@@ -131,9 +134,12 @@ export function evaluateWatch(input: WatchInputs): WatchResult {
       alarms.push({ type: 'LIQUIDITY_PULLED', message: `Liquidity down ${Math.round(-change * 100)}% in ${since}.` })
   } else missing.push('LIQUIDITY_PULLED')
 
-  snapshot.holders = holders ? checkHolders(baseline.topHolders, holders) : null
-  if (!snapshot.holders) missing.push('WHALE_SELLING')
-  else if (snapshot.holders.worstDropPct >= WHALE_DROP_LIMIT * 100)
+  if (mint === WSOL_MINT) snapshot.holdersIgnored = true
+  else {
+    snapshot.holders = holders ? checkHolders(baseline.topHolders, holders) : null
+    if (!snapshot.holders) missing.push('WHALE_SELLING')
+  }
+  if (snapshot.holders && snapshot.holders.worstDropPct >= WHALE_DROP_LIMIT * 100)
     alarms.push({ type: 'WHALE_SELLING', message: `A top-10 holder’s balance is down ${Math.round(snapshot.holders.worstDropPct)}% in ${since}.` })
 
   const comparable = (['mint', 'freeze'] as const).filter(
@@ -175,7 +181,7 @@ export async function runWatch(
     cg.tokenPriceUsd(mint),
     cg.simplePrice(args.referenceCoinId, ['usd', 'ngn']),
     stable ? null : settled(cg.tokenInfo(mint)),
-    stable ? null : settled(cg.topHolders(mint, WATCH_HOLDER_COUNT)),
+    stable || mint === WSOL_MINT ? null : settled(cg.topHolders(mint, WATCH_HOLDER_COUNT)),
     settled(readPool()),
   ])
   if (priceUsd === null || !usdt?.usd || !usdt.ngn) return null

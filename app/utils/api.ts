@@ -65,6 +65,7 @@ export interface WatchResult {
     takenAt: string
     mint: string
     isStable: boolean
+    holdersIgnored?: boolean
     priceUsd: number
     ngnPerToken: number
     agreedNgnPerToken: number

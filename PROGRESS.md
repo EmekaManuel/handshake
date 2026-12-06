@@ -437,7 +437,7 @@ Switching the emulator between light and dark while Fake Wallet was open to auth
 - **"hUSDT" is gone from screens:** Home balance, amount unit, practice screen, faucet message and error texts say "practice USDT" (code names unchanged).
 - **SOL 7-day range:** the quote used a chart only for SKR, so SOL showed "No 7-day prices". SOL now uses CoinGecko's `solana` chart (checked against real data: ₦73,233 to ₦100,442). Other coins still show no range, and the line now says "We don't have a 7-day range for this coin" instead of claiming no prices exist.
 - **SOL risk card:** the "top 10 holders own 60%" and "pool is new" deductions came from exchange and pool accounts and a recently created top pool, not from anything wrong with SOL. Wrapped SOL now skips those and the sell-share rule like USDT/USDC do, and keeps the liquidity rule (a deliberate deviation from the brief, which only names stablecoins). Real data: SOL scores 100, Low, no reasons.
-- **Open risk:** the watchdog's whale-selling rule reads the same holder list for SOL trades, so it may raise false alarms there. Not changed; needs a look before the demo.
+- **Watchdog on SOL trades:** the whale-selling rule read the same exchange and pool accounts, so it could have cried wolf. For wrapped SOL the watchdog now does not fetch holders, skips that rule and doesn't count it as a missing check; price, liquidity and authority checks stay. The panel hides the Big holders row and says why. Two new tests; 128 backend tests pass. Needs a backend deploy and an emulator look.
 
 ## Dev commands
 ```bash

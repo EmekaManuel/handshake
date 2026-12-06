@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createApp } from '../src/routes.js'
 import { parseHolders, parsePool } from '../src/coingecko.js'
-import { USDC_MINT, USDT_MINT } from '../src/constants.js'
+import { USDC_MINT, USDT_MINT, WSOL_MINT } from '../src/constants.js'
 import { buildBaseline } from '../src/risk.js'
 import type { Baseline, Holder, Pool } from '../src/types.js'
 import { evaluateWatch, runWatch, type WatchInputs } from '../src/watch.js'
@@ -78,6 +78,16 @@ describe('watchdog rules', () => {
     expect(evaluateWatch(unchanged({ holders: withHolder(3, 0.5) })).alarms[0]!.message).toContain('down 50%')
   })
 
+  it('wrapped SOL ignores the big-holder list: no whale alarm, and it is not a missing check', () => {
+    const sol = { mint: WSOL_MINT, baseline: baseline(WSOL_MINT) }
+    const r = evaluateWatch(unchanged({ ...sol, holders: withHolder(3, 0.3) }))
+    expect(r.alarms).toEqual([])
+    expect(r.missing).toEqual([])
+    expect(r.snapshot).toMatchObject({ holders: null, holdersIgnored: true })
+    // Price and liquidity are still judged.
+    expect(types(unchanged({ ...sol, pool: withReserve(0.1) }))).toEqual(['LIQUIDITY_PULLED'])
+  })
+
   it('ignores the liquidity pool account shrinking', () => {
     expect(types(unchanged({ holders: withHolder(0, 0.2) }))).toEqual([])
   })
@@ -144,6 +154,15 @@ describe('runWatch', () => {
     const result = await runWatch(cg({ topHolders: failing, tokenInfo: failing, tokenPriceUsd: async () => 2 }), args)
     expect(result!.alarms.map((a) => a.type)).toEqual(['PRICE_MOVE'])
     expect(result!.missing).toEqual(['WHALE_SELLING', 'AUTHORITY_CHANGED'])
+  })
+
+  it('does not fetch holders for wrapped SOL', async () => {
+    const never = async (): Promise<never> => {
+      throw new Error('should not be called')
+    }
+    const result = await runWatch(cg({ topHolders: never }), { ...args, mint: WSOL_MINT, baseline: baseline(WSOL_MINT) })
+    expect(result!.snapshot.holdersIgnored).toBe(true)
+    expect(result!.missing).not.toContain('WHALE_SELLING')
   })
 
   it('does not fetch holders or pools for a stablecoin', async () => {
