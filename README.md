@@ -127,8 +127,11 @@ npm start                # http://localhost:8787
 | `SOLANA_RPC_URL` | optional; the public devnet RPC is used when blank |
 | `PROGRAM_ID`, `TEST_MINT` | faucet and practice trades |
 | `FAUCET_SECRET_KEY`, `BOT_SECRET_KEY` | faucet and practice trades (base58 devnet secret keys) |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID`, `CLOUDFLARE_D1_API_TOKEN`, `WATCH_CRON_SECRET` | optional; alarms while the phone is locked (a Cloudflare D1 database and a Worker that calls the API every minute). See [docs/background-alarms.md](docs/background-alarms.md) |
+| `EXPO_PUSH_ACCESS_TOKEN` | optional; only if Expo enhanced push security is on |
+| `MAINNET_RPC_URL` | optional; reads Seeker Genesis Tokens for the "Seeker verified" badge; the public mainnet endpoint is used when blank |
 
-Without the faucet and bot keys the checks, watchdog and replay still run. Deployment to Vercel is described in [`backend/README.md`](backend/README.md).
+Without the faucet and bot keys the checks, watchdog and replay still run. Without the Cloudflare variables the API answers background-alarm requests with "not configured" and the app watches only while the trade room is open. The trade link and its preview card need no extra setup. Deployment to Vercel is described in [`backend/README.md`](backend/README.md).
 
 ### App
 
@@ -137,8 +140,9 @@ cd app
 cp .env.example .env
 npm install
 npx expo prebuild -p android
-cd android && ./gradlew :app:assembleRelease
-# APK: app/build/outputs/apk/release/app-release.apk
+export ANDROID_HOME=~/Library/Android/sdk     # or wherever your Android SDK is
+cd android && NODE_ENV=production ./gradlew :app:assembleRelease
+# APK: app/android/app/build/outputs/apk/release/app-release.apk
 ```
 
 That APK is signed with the Android debug key. To sign it with your own key, run `bash scripts/sign-apk.sh` from the repository root.
@@ -152,9 +156,9 @@ EXPO_PUBLIC_TEST_MINT=HPuFNXzPQYiRZK7ty6oC8Q6XfcwXP7Za7CqyYSJwcADX
 EXPO_PUBLIC_RPC_URL=
 ```
 
-Only public values belong there. For development, build the debug APK (`./gradlew :app:assembleDebug`), install it with `adb install`, then run `npx expo start --dev-client` and `adb reverse tcp:8081 tcp:8081`. A debug build can use a local backend: set `EXPO_PUBLIC_API_URL=http://localhost:8787` and run `adb reverse tcp:8787 tcp:8787`.
+`EXPO_PUBLIC_EAS_PROJECT_ID` and `GOOGLE_SERVICES_FILE` are needed only for alarms while the phone is locked (the Firebase file comes from your own Firebase project). Only public values belong there. For development, build the debug APK (`./gradlew :app:assembleDebug`), install it with `adb install`, then run `npx expo start --dev-client` and `adb reverse tcp:8081 tcp:8081`. A debug build can use a local backend: set `EXPO_PUBLIC_API_URL=http://localhost:8787` and run `adb reverse tcp:8787 tcp:8787`.
 
-On a 16 GB machine, building with `CMAKE_BUILD_PARALLEL_LEVEL=3 ./gradlew ... --max-workers=3` keeps memory in check. The first native build is slow.
+On a 16 GB machine, building with `CMAKE_BUILD_PARALLEL_LEVEL=3 ./gradlew ... --max-workers=3` keeps memory in check; add `-PreactNativeArchitectures=arm64-v8a` for a quicker build that runs on an arm64 emulator or phone. The first native build is slow (12 minutes on ours). Gradle may warn that its daemon will stop after the build because of a Metaspace limit; that only makes the next build start slower.
 
 ### Escrow program (only to change or redeploy it)
 
