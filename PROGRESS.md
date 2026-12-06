@@ -325,6 +325,26 @@ Built with `assembleRelease` for arm64-v8a, armeabi-v7a and x86_64 (about 130 MB
 
 Against the live API, verify, quote, risk, watch and the wallet card gave the same results on two runs.
 
+## Phase 9 README and submission assets (6 Dec 2026) — DONE
+
+- `README.md` written (judge quick start, CoinGecko endpoint table, Solana Mobile flows, devnet and reference tokens, setup, limitations), with four screenshots from the release build. `app/README.md` and both `.env.example` files updated.
+- `docs/demo-script.md`: a 2:55 script in the briefed order. The video is not recorded, and nothing in it has been rehearsed on two devices.
+- `scripts/sign-apk.sh` signs the release APK with the owner's key, kept at `~/.handshake/release.keystore`. **Back up that file and its password.**
+- Public repository: https://github.com/EmekaManuel/handshake
+- Release: https://github.com/EmekaManuel/handshake/releases/tag/v1.0.0, `handshake-v1.0.0.apk`, SHA-256 `d5309a421ee49c94a6caac9fbbd04e85cd877544f59830a39bdd8b4b825acc5a`, signing certificate SHA-256 `4114b3074555ae0284ec5bee05264fd1c93df35a4971e8db06e27ff7169b0cdb`. The app code is that of `d984f38`.
+
+### Checks
+| Check | Result |
+| --- | --- |
+| Signed APK (the file in the release, by digest) installed fresh on the emulator: notifications, connect, faucet, practice, replay (`PRICE_MOVE`, `LIQUIDITY_PULLED`, reading 10 of 10), release | pass |
+| Fresh local clone: backend 100 tests and type check; app 27 tests and type check; scripts type check | pass |
+| Fresh local clone: `anchor keys sync` with a new wallet, `anchor test --validator legacy` | 15 pass |
+| Fresh local clone: `expo prebuild`, `assembleRelease` | pass (about 19 min) |
+| Release page and APK link reachable without signing in | pass |
+| Secrets: every git object (19 commits, unreachable ones included) searched for the real keys, tokens and keypair files, plus common secret patterns | nothing found; the long base58 strings are public transaction signatures |
+
+gitleaks is not installed, so the scan was a script over `git cat-file --batch-all-objects`. Fake Wallet was already on the emulator; its install command was not rerun.
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home
@@ -346,9 +366,9 @@ adb emu automation play $ANDROID_HOME/emulator/resources/macros/Walk_to_image_ro
 The first native build is slow and memory hungry (this Mac has 16 GB). Close other apps first; later builds take under a minute.
 
 ## Next
-1. Phase 9: README, screenshots, GitHub release with the APK, demo script, secret scan of the history.
-2. Decide the signing key before publishing the APK.
-3. Try the release APK on a physical phone.
+1. Phase 10: the strict-judge audit and the list of links for the submission form.
+2. Try the release APK on a physical phone, and rehearse the two-device release.
+3. Record the demo video.
 
 ## Decisions
 - Template `expo-web3js-minimal` over `expo-web3js-wallet`: smaller, already has MWA connect and sign, and has no `react-native-webview` dependency.
@@ -363,7 +383,7 @@ The first native build is slow and memory hungry (this Mac has 16 GB). Close oth
 - A token with only some checks missing still gets a score; `missing` lists what was not checked, and the app shows "Not fully checked" when nothing was deducted.
 - The looping alarm inside the app plays on the media volume; the notification uses the alarm volume. With media muted, the sheet only vibrates.
 - Nothing has run on a physical phone. Two-phone release was not rerun on the release APK, and the camera scan was last tested in Phase 6.
-- The release APK is signed with the Android debug key.
+- A local `assembleRelease` is signed with the Android debug key; run `scripts/sign-apk.sh` on it before publishing.
 - A transaction expires if the wallet stays open for about a minute; the app explains it and the user retries.
 - The credit reads "Data from CoinGecko" as in the brief. CoinGecko's attribution guide lists "Data provided by", "Price data by", "Source:" and "Powered by CoinGecko API", and for on-chain data names GeckoTerminal.
 - The unlisted demo token's symbol is "Jesus", and it scores "Low" risk (70).
