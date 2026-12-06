@@ -36,9 +36,9 @@ const SHORT_SCREEN = 700
 const ART_WIDTH = 390
 
 const STEPS: { icon: IconName; title: string; line: string }[] = [
-  { icon: 'lock', title: 'Lock', line: 'Coins go into escrow before you leave home.' },
-  { icon: 'bell', title: 'Watch', line: 'CoinGecko guards the coin, rate and buyer.' },
-  { icon: 'scan', title: 'Release', line: 'Scan the buyer’s code to hand over.' },
+  { icon: 'lock', title: 'Lock', line: 'Keep your coins locked safely until you meet.' },
+  { icon: 'bell', title: 'Watch', line: 'We check the price and warn you about changes.' },
+  { icon: 'scan', title: 'Send', line: 'Count the cash, then scan the buyer’s code.' },
 ]
 
 /** The order things fade up in when the splash hands over. */
@@ -83,7 +83,7 @@ export function Welcome() {
               Trade crypto for cash, face to face.
             </T>
             <T color="on-brand" style={{ opacity: 0.88 }}>
-              Your coins lock before you meet. We watch the deal until you shake hands.
+              Lock your coins before you meet. We watch the deal while you travel.
             </T>
           </Rise>
         </View>
@@ -115,11 +115,11 @@ export function Welcome() {
           icon="shieldCheck"
           onPress={() => router.push('/new-trade')}
           size="md"
-          title="Check a token first"
+          title="Check a coin first"
           variant="ghost"
         />
         <T center color="ink-muted" v="caption">
-          Devnet test funds included · no real money
+          Trades use practice money.
         </T>
       </Rise>
     </View>
@@ -204,7 +204,7 @@ function Bar() {
       >
         <View style={{ backgroundColor: c['on-brand'], borderRadius: 3, height: 6, width: 6 }} />
         <T color="on-brand" style={{ fontFamily: fonts.semibold }} v="caption">
-          Devnet
+          Practice
         </T>
       </View>
     </View>
@@ -238,7 +238,7 @@ function Art({ rate, rise }: { rate: number | null; rise: { run: boolean; from: 
         </Chip>
         <Chip style={{ right: space[4], top: 128 }}>
           <Icon color="brand-ink" name="check" size={16} />
-          <ChipText>{rate === null ? 'Fair rate' : `Fair rate · ${naira(rate)}`}</ChipText>
+          <ChipText>{rate === null ? 'Today’s rate' : `Today’s rate · ${naira(rate)}`}</ChipText>
         </Chip>
         {height < SHORT_SCREEN ? null : (
           <Chip style={{ left: 40, top: 208 }}>

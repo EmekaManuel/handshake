@@ -1,4 +1,5 @@
 import type { AlarmEvent } from '@/features/watchdog/alarm-history'
+import { alarmMessage } from '@/utils/market-copy'
 import { alarmStore } from './alarm-store'
 import { alarmTitle, postAlarmNotification } from './notifications'
 
@@ -10,6 +11,6 @@ export function ringAlarm(trade: string, events: AlarmEvent[], replaySymbol?: st
   void postAlarmNotification({
     trade,
     title: replaySymbol ? `Replay · ${title}` : title,
-    body: events.map((e) => e.message).join(' '),
+    body: events.map((e) => alarmMessage(e.type, e.message)).join(' '),
   }).catch((error: unknown) => console.warn('alarm notification failed', error))
 }

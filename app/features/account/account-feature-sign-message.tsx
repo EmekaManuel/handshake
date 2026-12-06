@@ -1,6 +1,7 @@
 import { PublicKey } from '@solana/web3.js'
 import { useMobileWallet } from '@wallet-ui/react-native-web3js'
 import { AppActionButton } from '@/components/app-action-button'
+import { short } from '@/utils/format'
 import { verifySignedMessage } from '@/utils/verify-signed-message'
 
 export function AccountFeatureSignMessage({ address }: { address: PublicKey }) {
@@ -14,9 +15,9 @@ export function AccountFeatureSignMessage({ address }: { address: PublicKey }) {
         )
         const signed = await signMessages(message)
         const signature = verifySignedMessage({ message, publicKey: address.toBytes(), signed })
-        return { description: signature, status: 'success', title: 'Signature verified' } as const
+        return { description: short(signature), status: 'success', title: 'Wallet confirmed the message' } as const
       }}
-      title="Sign test message"
+      title="Confirm a test message"
     />
   )
 }

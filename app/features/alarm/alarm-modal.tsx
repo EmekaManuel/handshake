@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { AlarmSheet } from '@/components/ds/alarm-sheet'
 import { Attribution } from '@/components/ds/attribution'
 import { Button } from '@/components/ds/button'
-import { Loading, Note } from '@/components/ds/card'
+import { Loading, Note, Problem } from '@/components/ds/card'
 import { AccountFeatureConnect } from '@/features/account/account-feature-connect'
 import { TEST_TOKEN_SYMBOL } from '@/features/escrow/config'
 import { buildCancel } from '@/features/escrow/escrow-client'
@@ -20,7 +20,7 @@ import { useNow } from '@/utils/use-now'
 import { ActiveAlarm, alarmStore, useActiveAlarm } from './alarm-store'
 import { alarmTitle, dismissAlarmNotification } from './notifications'
 import { useRinger } from './use-ringer'
-import { formatError } from '@/utils/format-error'
+import { alarmMessage } from '@/utils/market-copy'
 
 function percentChange(from: number, to: number): string {
   const percent = ((to / from - 1) * 100).toFixed(1)
@@ -47,7 +47,7 @@ export function AlarmModal() {
             }
             footer="This alarm is part of the replay."
             kicker={`Replay alarm · ${alarm.replaySymbol}`}
-            messages={alarm.events.map((e) => e.message)}
+            messages={alarm.events.map((e) => alarmMessage(e.type, e.message))}
             ringing={alarm.ringing}
             title={alarmTitle(alarm.events.map((e) => e.type))}
           >
@@ -123,11 +123,7 @@ function Alarm({ alarm }: { alarm: ActiveAlarm }) {
                     alarmStore.silence()
                     requote.mutate(step.rate, { onSuccess: close })
                   }}
-                  title={
-                    step.kind === 'accept'
-                      ? `Accept re-quote at ${total(step.rate)}`
-                      : `Re-quote at ${total(step.rate)}`
-                  }
+                  title={step.kind === 'accept' ? `Accept ${total(step.rate)}` : `Offer ${total(step.rate)}`}
                 />
               ) : null}
               <Button
@@ -155,8 +151,8 @@ function Alarm({ alarm }: { alarm: ActiveAlarm }) {
         </>
       }
       facts={facts}
-      kicker={`${alarm.demo ? 'Replay test' : 'Watchdog alarm'} · ${latest ? timeOfDay(latest).slice(0, 5) : 'now'}`}
-      messages={alarm.events.map((e) => e.message)}
+      kicker={`${alarm.demo ? 'Replay test' : 'Trade alarm'} · ${latest ? timeOfDay(latest).slice(0, 5) : 'now'}`}
+      messages={alarm.events.map((e) => alarmMessage(e.type, e.message))}
       ringing={alarm.ringing}
       title={alarmTitle(alarm.events.map((e) => e.type))}
     >
@@ -166,17 +162,21 @@ function Alarm({ alarm }: { alarm: ActiveAlarm }) {
           This trade is already closed.
         </Note>
       ) : !details || !terms.data ? (
-        <Loading label="Reading the trade from devnet…" />
+        <Loading label="Finding your trade…" />
       ) : !market ? (
         quote.isError ? (
-          <Note tone="caution">Couldn’t get the current rate: {quote.error.message}</Note>
+          <Problem
+            error={quote.error}
+            message="Couldn’t load today’s rate. Retry in a moment."
+            onRetry={() => void quote.refetch()}
+          />
         ) : (
           <Loading label="Getting the current rate…" />
         )
       ) : null}
       {open && account && details && !party ? (
         <View style={{ gap: space[2] }}>
-          <Note tone="caution">The selected wallet is not part of this trade.</Note>
+          <Note tone="caution">This wallet isn’t part of the trade. Switch to the buyer’s or seller’s wallet.</Note>
           <AccountSwitcher />
         </View>
       ) : null}
@@ -187,23 +187,34 @@ function Alarm({ alarm }: { alarm: ActiveAlarm }) {
       ) : null}
       {open && party && !explaining && step?.kind === 'accept' ? (
         <Note icon="refresh" tone="neutral">
-          The {other} offered {nairaRate(Number(step.rate))} per token. Accepting makes it the new agreed rate.
+          The {other} offered {nairaRate(Number(step.rate))} per coin. Accept it to use the new price.
         </Note>
       ) : null}
       {open && party && !explaining && step?.kind === 'offer' && amount !== null ? (
         <Note icon="refresh" tone="neutral">
-          Re-quoting offers {nairaRate(Number(step.rate))} per token to the {other}. It counts once they sign it too.
+          You’ll offer {nairaRate(Number(step.rate))} per coin. The {other} must confirm the new price.
         </Note>
       ) : null}
       {explaining && details ? (
         <Note icon="clock" tone="caution">
-          Don’t hand over or release anything. Only the buyer can cancel before the countdown ends. Ask them to, or wait{' '}
-          {clock(Math.max(0, details.expiryTs - now))} and reclaim your{' '}
-          {amount === null ? 'tokens' : `${tokens(amount)} ${TEST_TOKEN_SYMBOL}`} in the trade room.
+          Don’t hand over cash or coins. Ask the buyer to cancel, or wait {clock(Math.max(0, details.expiryTs - now))}{' '}
+          to take your {amount === null ? 'coins' : `${tokens(amount)} ${TEST_TOKEN_SYMBOL}`} back in the trade room.
         </Note>
       ) : null}
-      {requote.error ? <Note tone="alarm">{formatError(requote.error)}</Note> : null}
-      {walk.error ? <Note tone="alarm">{formatError(walk.error)}</Note> : null}
+      {requote.error ? (
+        <Problem
+          error={requote.error}
+          message="Couldn’t send the new price. Check the trade and retry."
+          onRetry={step && step.kind !== 'waiting' ? () => requote.mutate(step.rate, { onSuccess: close }) : undefined}
+        />
+      ) : null}
+      {walk.error ? (
+        <Problem
+          error={walk.error}
+          message="Couldn’t cancel the trade. Check the trade and retry."
+          onRetry={party ? () => walk.mutate(party) : undefined}
+        />
+      ) : null}
     </AlarmSheet>
   )
 }

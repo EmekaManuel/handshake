@@ -37,16 +37,22 @@ function PracticeSession({ buyer }: { buyer: string | undefined }) {
     >
       <Card>
         <T accessibilityRole="header" v="headline">
-          Try a trade with the bot
+          Try a trade with a practice seller
         </T>
-        <T>1. The bot locks 25 hUSDT for you in escrow on devnet.</T>
-        <T>2. Play a replay of a real rug and watch the alarm fire.</T>
-        <T>3. Sign a release code in your wallet and receive the tokens.</T>
+        <T>1. The practice seller locks 25 hUSDT for you.</T>
+        <T>2. Play the replay to see what an alarm looks like.</T>
+        <T>3. Confirm a code in your wallet to get the coins.</T>
         <T color="ink-muted" v="body-sm">
-          No test funds needed, and no cash changes hands.
+          All you need is a connected wallet. No cash changes hands.
         </T>
       </Card>
-      {start.error ? <Problem message={start.error.message} /> : null}
+      {start.error ? (
+        <Problem
+          error={start.error}
+          message="Couldn’t start practice. Retry to continue."
+          onRetry={() => buyer && start.mutate(buyer)}
+        />
+      ) : null}
     </Screen>
   )
 }

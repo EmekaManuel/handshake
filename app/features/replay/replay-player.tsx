@@ -10,6 +10,7 @@ import { ringAlarm } from '@/features/alarm/ring'
 import { AlarmEvent, mergeAlarms } from '@/features/watchdog/alarm-history'
 import { WatchdogSignals } from '@/features/watchdog/watchdog-panel'
 import { ReplayResult, apiGet } from '@/utils/api'
+import { alarmMessage } from '@/utils/market-copy'
 import { timeOfDay } from '@/utils/format'
 import { useAppActive } from '@/utils/use-app-active'
 
@@ -31,9 +32,13 @@ export function ReplayPlayer() {
       {replay.data ? (
         <Timeline initial={replay.data} key={replay.data.replay.id} />
       ) : replay.error ? (
-        <Problem message={replay.error.message} onRetry={() => void replay.refetch()} />
+        <Problem
+          error={replay.error}
+          message="Couldn’t load the replay. Check your connection and retry."
+          onRetry={() => void replay.refetch()}
+        />
       ) : (
-        <Loading label="Loading the CoinGecko recording…" />
+        <Loading label="Loading the replay…" />
       )}
       <Attribution />
     </Card>
@@ -43,7 +48,7 @@ export function ReplayPlayer() {
 function Timeline({ initial }: { initial: ReplayResult }) {
   const [reading, setReading] = useState(initial)
   const [playing, setPlaying] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<Error | null>(null)
   const [history, setHistory] = useState<AlarmEvent[]>([])
   const focused = useIsFocused()
   const appActive = useAppActive()
@@ -63,7 +68,7 @@ function Timeline({ initial }: { initial: ReplayResult }) {
         setReading(next)
         if (merged.raised.length) ringAlarm(`replay-${id}`, merged.raised, symbol)
       } catch (e) {
-        if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Couldn’t load the next reading.')
+        if (!controller.signal.aborted) setError(e instanceof Error ? e : new Error(String(e)))
       }
     }, STEP_MS)
     return () => {
@@ -89,16 +94,20 @@ function Timeline({ initial }: { initial: ReplayResult }) {
       <WatchdogSignals result={reading} />
       {reading.replay.method === 'historical' ? (
         <T color="ink-muted" v="caption">
-          Pool liquidity uses archived Solana balances and CoinGecko prices.
+          The replay uses past balances and CoinGecko prices.
         </T>
       ) : null}
       {[...history].reverse().map((event) => (
         <T color={event.clearedAt ? 'ink-muted' : 'alarm-ink'} key={`${event.type}-${event.raisedAt}`} v="body-sm">
-          {event.message}
+          {alarmMessage(event.type, event.message)}
         </T>
       ))}
       {error ? (
-        <Problem message={error} onRetry={() => setError(null)} />
+        <Problem
+          error={error}
+          message="Couldn’t load the next step. Check your connection and retry."
+          onRetry={() => setError(null)}
+        />
       ) : (
         <Button
           onPress={toggle}

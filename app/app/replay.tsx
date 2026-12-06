@@ -3,7 +3,7 @@ import { ReplayPlayer } from '@/features/replay/replay-player'
 
 export default function Replay() {
   return (
-    <Screen title="Rug replay">
+    <Screen title="Coin crash replay">
       <ReplayPlayer />
     </Screen>
   )

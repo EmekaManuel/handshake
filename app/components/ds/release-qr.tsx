@@ -15,7 +15,7 @@ export function ReleaseQr({ value, countdown, signer }: { value: string; countdo
           Show this to the seller
         </T>
         <T center color="ink-muted" v="body-sm">
-          They scan it, check your signature, then release the coins.
+          They scan it after counting your cash. Then they send the coins.
         </T>
       </View>
       <QrCode size={256} value={value} />
@@ -25,7 +25,7 @@ export function ReleaseQr({ value, countdown, signer }: { value: string; countdo
           {countdown}
         </T>
       </View>
-      <AddressChip address={signer} label="Signed by" />
+      <AddressChip address={signer} label="Buyer’s wallet" />
     </Card>
   )
 }

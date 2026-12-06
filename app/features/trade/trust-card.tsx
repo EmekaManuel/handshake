@@ -4,6 +4,7 @@ import { AddressChip } from '@/components/ds/address-chip'
 import { Attribution } from '@/components/ds/attribution'
 import { Badge } from '@/components/ds/badge'
 import { Avatar, Card, Loading, Note, Problem } from '@/components/ds/card'
+import { Disclosure } from '@/components/ds/disclosure'
 import { T } from '@/components/ds/text'
 import { ColorName, space, useTheme } from '@/theme'
 import { WalletCard, apiGet } from '@/utils/api'
@@ -28,7 +29,8 @@ export function TrustCard({ address, role }: { address: string; role: 'Buyer' | 
     if (card.isPending) return <Loading label={`Reading the ${role.toLowerCase()}’s trading history…`} />
     return (
       <Problem
-        message={`Couldn’t load the ${role.toLowerCase()}’s trust card. ${card.error?.message ?? ''}`}
+        error={card.error}
+        message="Couldn’t load trading history. Check your connection and retry."
         onRetry={() => void card.refetch()}
       />
     )
@@ -51,18 +53,21 @@ export function TrustCard({ address, role }: { address: string; role: 'Buyer' | 
         <View style={{ alignItems: 'flex-start', gap: space[1] }}>
           <Badge dot label="Seeker verified" />
           <T color="ink-muted" v="caption">
-            Holds a Seeker Genesis Token. That says which phone it is, not that the person is trustworthy.
+            This wallet is linked to a verified Seeker phone. Meet in public and count your cash.
           </T>
         </View>
       ) : null}
       {w.isNew ? (
-        <Note tone="caution">New wallet: no trading history. Meet somewhere public and start small.</Note>
+        <Note tone="caution">This wallet has no trading history. Meet in public and start small.</Note>
       ) : (
         <History card={w} />
       )}
       <T color="ink-muted" v="caption">
-        From this address’s Solana mainnet history.
+        Based on this wallet’s public trading history.
       </T>
+      <Disclosure label="What does this mean?">
+        This shows how the wallet has traded before. Meet in public and count the cash before sending coins.
+      </Disclosure>
       <Attribution />
     </Card>
   )
@@ -82,28 +87,28 @@ function History({ card: w }: { card: WalletCard }) {
   return (
     <View style={{ borderTopColor: c.line, borderTopWidth: 1, gap: space[3], paddingTop: space[3] }}>
       <View style={{ flexDirection: 'row', gap: space[3] }}>
-        <Stat label="Wallet age" value={age} />
+        <Stat label="Trading for" value={age} />
         <Stat label="Trades" value={w.trades === null ? null : `${grouped(w.trades)}${w.tradesAtLeast ? '+' : ''}`} />
         <Stat
           color={pnl === null ? undefined : pnl < 0 ? 'alarm-ink' : 'brand-ink'}
-          label="Realised PnL"
+          label="Profit or loss"
           value={pnl === null ? null : signedUsd(pnl)}
         />
       </View>
       <Stat
         color={h?.highRiskSharePct ? 'alarm-ink' : undefined}
-        label="Holdings in High-risk tokens"
-        value={h ? (h.highRiskSharePct === null ? 'Nothing priced held' : `${h.highRiskSharePct}%`) : null}
+        label="Risky coins held"
+        value={h ? (h.highRiskSharePct === null ? 'No priced coins held' : `${h.highRiskSharePct}%`) : null}
         wide
       />
       {h?.highRiskTokens.length ? (
         <T color="alarm-ink" v="body-sm">
-          High risk: {h.highRiskTokens.map((t) => `${t.symbol} (${t.score}/100)`).join(', ')}
+          This wallet holds risky coins: {h.highRiskTokens.map((t) => t.symbol).join(', ')}. Start small.
         </T>
       ) : null}
       {h && h.totalUsd - h.checkedUsd > 1 ? (
         <T color="ink-muted" v="caption">
-          Share of the ${grouped(h.checkedUsd)} checked, out of ${grouped(h.totalUsd)} held.
+          We checked ${grouped(h.checkedUsd)} of ${grouped(h.totalUsd)} in this wallet. Start small if you’re unsure.
         </T>
       ) : null}
     </View>

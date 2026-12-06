@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, ButtonVariant } from '@/components/ds/button'
-import { Loading, Note } from '@/components/ds/card'
+import { Loading, Note, Problem } from '@/components/ds/card'
 import { FullScreen } from '@/components/ds/full-screen'
 import { ReleaseQr } from '@/components/ds/release-qr'
 import { Trade } from '@/features/escrow/escrow-client'
@@ -10,7 +10,7 @@ import { clock } from '@/utils/format'
 import { useNow } from '@/utils/use-now'
 import { CashAmount } from './cash-amount'
 import { RELEASE_REFRESH_SECS, currentCode, releaseTimes } from './release-qr'
-import { signingProblem, useSignReleaseCodes } from './use-sign-release-codes'
+import { useSignReleaseCodes } from './use-sign-release-codes'
 
 const nowSecs = () => Math.floor(Date.now() / 1000)
 
@@ -43,25 +43,23 @@ export function BuyerRelease({
 
   return (
     <>
-      <Button icon="scan" onPress={show} title="Show release QR" variant={variant} />
+      <Button icon="scan" onPress={show} title="Show buyer code" variant={variant} />
       <FullScreen
         actions={
           <>
             {!code && !sign.isPending ? (
-              <Button icon="refresh" onPress={() => sign.mutate()} title="Sign a new code" />
+              <Button icon="refresh" onPress={() => sign.mutate()} title="Get a new code" />
             ) : null}
             <Button onPress={() => setOpen(false)} size="md" title="Close" variant="ghost" />
           </>
         }
         onClose={() => setOpen(false)}
-        title="Release code"
+        title="Buyer code"
         visible={open}
       >
-        {alarming ? (
-          <Note tone="alarm">The watchdog raised an alarm on this trade. Check it before you pay.</Note>
-        ) : null}
+        {alarming ? <Note tone="alarm">There’s an alarm on this trade. Check it before you pay.</Note> : null}
         {sign.isPending ? (
-          <Loading label="Waiting for your wallet to sign…" />
+          <Loading label="Confirm in your wallet…" />
         ) : code ? (
           <ReleaseQr
             countdown={code === codes.at(-1) ? `Runs out in ${clock(next)}` : `New code in ${clock(next)}`}
@@ -69,15 +67,19 @@ export function BuyerRelease({
             value={code.text}
           />
         ) : sign.error ? (
-          <Note tone="alarm">{signingProblem(sign.error)}</Note>
+          <Problem
+            error={sign.error}
+            message="Couldn’t make the buyer code. Retry and confirm in your wallet."
+            onRetry={() => sign.mutate()}
+          />
         ) : (
           <Note icon="clock" tone="neutral">
-            The last code has run out. Sign a new one when the seller is ready to scan.
+            The code expired. Get a new one when the seller is ready.
           </Note>
         )}
-        <CashAmount label="You pay the seller, in cash" terms={terms} trade={trade} />
+        <CashAmount label="You pay the seller in cash" terms={terms} trade={trade} />
         <Note icon="check" tone="neutral">
-          Stay together until this phone shows Released.
+          Stay together until this phone shows Coins sent.
         </Note>
       </FullScreen>
     </>

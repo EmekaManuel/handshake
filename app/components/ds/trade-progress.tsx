@@ -3,7 +3,7 @@ import { Icon } from '@/components/ds/icon'
 import { T } from '@/components/ds/text'
 import { radius, useTheme } from '@/theme'
 
-const STEPS = ['Agreed', 'Locked', 'Watching', 'Released']
+const STEPS = ['Agreed', 'Locked', 'Watching', 'Sent']
 
 /** `step` is the current one: 0 Agreed, 1 Locked, 2 Watching, 3 Released, 4 all done. */
 export function TradeProgress({ step }: { step: number }) {

@@ -4,12 +4,6 @@ import bs58 from 'bs58'
 import type { Trade } from '@/features/escrow/escrow-client'
 import { verifySignedMessage } from '@/utils/verify-signed-message'
 import { encodeReleasePayload, releaseMessage } from './release-qr'
-import { formatError } from '@/utils/format-error'
-
-export const signingProblem = (error: Error) =>
-  /declined/i.test(error.message)
-    ? 'You declined the request in your wallet, so there is no code yet.'
-    : `Couldn’t sign the code. ${formatError(error)}`
 
 export function useSignReleaseCodes(trade: Pick<Trade, 'address' | 'buyer'>) {
   const { signMessages } = useMobileWallet()

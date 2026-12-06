@@ -12,7 +12,7 @@ export function TryIt() {
   return (
     <View style={{ gap: space[3], marginTop: space[3] }}>
       <T accessibilityRole="header" v="title">
-        Try it risk-free
+        Try it with practice money
       </T>
       <View
         style={{
@@ -25,7 +25,7 @@ export function TryIt() {
       >
         <Row
           icon="users"
-          line="Run a full trade against a bot · 2 min"
+          line="Finish a trade with a practice seller"
           onPress={() => router.push('/practice')}
           title="Practice trade"
           tone="brand"
@@ -33,9 +33,9 @@ export function TryIt() {
         <View style={{ backgroundColor: c.line, height: 1 }} />
         <Row
           icon="bell"
-          line="Watch the alarm fire on a past rug"
+          line="See how an alarm warns you when a coin drops"
           onPress={() => router.push('/replay')}
-          title="Replay a real rug"
+          title="Replay a coin crash"
           tone="neutral"
         />
       </View>

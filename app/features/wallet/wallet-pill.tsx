@@ -1,7 +1,9 @@
 import { PublicKey } from '@solana/web3.js'
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { AddressChip } from '@/components/ds/address-chip'
+import { Button } from '@/components/ds/button'
 import { Sheet } from '@/components/ds/sheet'
 import { T } from '@/components/ds/text'
 import { AccountFeatureDisconnect } from '@/features/account/account-feature-disconnect'
@@ -12,13 +14,14 @@ import { short } from '@/utils/format'
 
 /** The connected wallet in the app bar. It opens the wallet sheet: address, accounts, disconnect and tools. */
 export function WalletPill({ address }: { address: PublicKey }) {
+  const router = useRouter()
   const { c } = useTheme()
   const [open, setOpen] = useState(false)
   const text = address.toBase58()
   return (
     <>
       <Pressable
-        accessibilityLabel={`Wallet ${text}. Open wallet`}
+        accessibilityLabel={`Wallet ${short(text)}. Open wallet`}
         accessibilityRole="button"
         hitSlop={6}
         onPress={() => setOpen(true)}
@@ -52,8 +55,17 @@ export function WalletPill({ address }: { address: PublicKey }) {
         <T v="mono">{short(text)}</T>
       </Pressable>
       <Sheet onClose={() => setOpen(false)} title="Your wallet" visible={open}>
-        <AddressChip address={text} full />
+        <AddressChip address={text} />
         <AccountSwitcher />
+        <Button
+          onPress={() => {
+            setOpen(false)
+            router.push('./settings')
+          }}
+          size="md"
+          title="Settings"
+          variant="secondary"
+        />
         <AccountFeatureDisconnect />
         <AccountFeatureIndex />
       </Sheet>

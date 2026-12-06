@@ -25,10 +25,17 @@ type ExpoResult = {
 }
 
 const titles: Record<Alarm['type'], string> = {
-  PRICE_MOVE: 'Price moved',
-  LIQUIDITY_PULLED: 'Liquidity pulled',
+  PRICE_MOVE: 'Price changed',
+  LIQUIDITY_PULLED: 'Harder to sell',
   WHALE_SELLING: 'Big holder selling',
-  AUTHORITY_CHANGED: 'Token rules changed',
+  AUTHORITY_CHANGED: 'Coin rules changed',
+}
+
+const messages: Record<Alarm['type'], string> = {
+  PRICE_MOVE: 'Check the new price before paying or sending coins.',
+  LIQUIDITY_PULLED: 'Buyers pulled money out. Check the deal before paying or sending coins.',
+  WHALE_SELLING: 'A big holder may be selling. Check the deal before paying or sending coins.',
+  AUTHORITY_CHANGED: 'Pause and check if the creator can print or freeze coins.',
 }
 
 export const isExpoToken = (value: unknown): value is string =>
@@ -53,7 +60,7 @@ export function createExpoPush(accessToken?: string): ExpoPush {
       const data = await post<ExpoResult[]>('send', notifications.map(({ to, trade, alarm, timestamp, demo }) => ({
         to,
         title: demo ? `Replay · ${titles[alarm.type]}` : titles[alarm.type],
-        body: alarm.message,
+        body: messages[alarm.type],
         channelId: 'handshake-alarm',
         priority: 'high',
         sound: 'handshake_alarm.wav',

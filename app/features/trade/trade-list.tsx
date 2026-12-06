@@ -41,9 +41,13 @@ export function TradeList({ owner }: { owner: PublicKey }) {
         </T>
         <RefreshButton busy={trades.isFetching} onPress={() => void trades.refetch()} />
       </View>
-      {trades.isPending ? <Loading label="Looking on devnet…" /> : null}
+      {trades.isPending ? <Loading label="Looking for your trades…" /> : null}
       {trades.isError ? (
-        <Problem message="Couldn’t read trades from devnet." onRetry={() => void trades.refetch()} />
+        <Problem
+          error={trades.error}
+          message="Couldn’t load your trades. Check your connection and retry."
+          onRetry={() => void trades.refetch()}
+        />
       ) : null}
       {!trades.isError && trades.data?.length === 0 ? <Empty /> : null}
       {sorted.map((t) => (

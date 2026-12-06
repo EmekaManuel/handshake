@@ -16,7 +16,7 @@ export function AccountSwitcher() {
   return (
     <View style={{ gap: space[2] }}>
       <T color="ink-muted" v="label">
-        Acting as
+        Choose a wallet account
       </T>
       <Choices
         mono

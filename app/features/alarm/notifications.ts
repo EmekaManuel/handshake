@@ -1,6 +1,7 @@
 // The watchdog's notification: a max-importance Android channel with its own sound and vibration.
 import * as Notifications from 'expo-notifications'
 import type { AlarmType } from '@/utils/api'
+import { alarmCopy } from '@/utils/market-copy'
 import { alarmStore } from './alarm-store'
 
 export const ALARM_CHANNEL = 'handshake-alarm'
@@ -20,8 +21,8 @@ Notifications.setNotificationHandler({
 /** A channel keeps the sound it was first created with, so this must be right the first time. */
 export async function setupAlarmChannel(): Promise<void> {
   await Notifications.setNotificationChannelAsync(ALARM_CHANNEL, {
-    name: 'Watchdog alarms',
-    description: 'Rings when the watchdog spots trouble on one of your open trades.',
+    name: 'Trade alarms',
+    description: 'Rings when something changes on an open trade.',
     importance: Notifications.AndroidImportance.MAX,
     sound: SOUND,
     enableVibrate: true,
@@ -34,17 +35,12 @@ export async function setupAlarmChannel(): Promise<void> {
   })
 }
 
-const titles: Record<AlarmType, string> = {
-  LIQUIDITY_PULLED: 'Liquidity pulled',
-  AUTHORITY_CHANGED: 'Token rules changed',
-  WHALE_SELLING: 'Big holder selling',
-  PRICE_MOVE: 'Price moved',
-}
+const alarmOrder: AlarmType[] = ['LIQUIDITY_PULLED', 'AUTHORITY_CHANGED', 'WHALE_SELLING', 'PRICE_MOVE']
 
 /** Two or three words for what happened, naming the most serious alarm. */
 export function alarmTitle(types: AlarmType[]): string {
-  const worst = (Object.keys(titles) as AlarmType[]).find((t) => types.includes(t))
-  return worst ? titles[worst] : 'Watchdog alarm'
+  const worst = alarmOrder.find((t) => types.includes(t))
+  return worst ? alarmCopy[worst].title : 'Trade alarm'
 }
 
 const identifier = (trade: string) => `alarm-${trade}`

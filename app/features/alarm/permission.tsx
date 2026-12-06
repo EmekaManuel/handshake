@@ -76,10 +76,7 @@ export function PermissionPrompt() {
           <T accessibilityRole="header" v="title">
             Let Handshake ring your phone
           </T>
-          <T>
-            While a trade is open, the watchdog checks the token. If it spots trouble, your phone sounds an alarm and
-            shows a notification, so you can stop before cash changes hands.
-          </T>
+          <T>Turn on alerts so you can pause a trade when something changes.</T>
           <View style={{ gap: space[2], marginTop: space[2] }}>
             <Button icon="bell" onPress={() => void answered(true)} title="Allow notifications" />
             <Button onPress={() => void answered(false)} size="md" title="Not now" variant="ghost" />
@@ -97,7 +94,7 @@ export function NotificationsOff() {
   return (
     <View style={{ gap: space[2] }}>
       <Note icon="bell" tone="caution">
-        Notifications are off. Alarms will only show while Handshake is open.
+        Notifications are off. Turn them on to hear alarms with the app closed.
       </Note>
       <Button
         onPress={() => void (data.canAskAgain ? answered(true) : Linking.openSettings())}

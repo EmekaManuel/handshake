@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ActivityIndicator, Pressable, View } from 'react-native'
 import { QrCode } from '@/components/qr-code'
 import { AddressChip } from '@/components/ds/address-chip'
+import { Problem } from '@/components/ds/card'
 import { Badge } from '@/components/ds/badge'
 import { Icon, IconName } from '@/components/ds/icon'
 import { Sheet } from '@/components/ds/sheet'
@@ -35,9 +36,9 @@ export function Balance({ address, faucet }: { address: PublicKey; faucet: Retur
       <View style={{ gap: space[1] }}>
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: space[2] }}>
           <T color="ink-muted" v="label">
-            Devnet balance
+            Your balance
           </T>
-          <Badge dot label="Test money" tone="brand" />
+          <Badge dot label="Practice money" tone="brand" />
         </View>
         <T style={{ fontFamily: fonts.bold, fontSize: 36, letterSpacing: -0.9, lineHeight: 40 }}>
           {data ? tokens(data.token) : '—'}
@@ -46,20 +47,23 @@ export function Balance({ address, faucet }: { address: PublicKey; faucet: Retur
           </T>
         </T>
         <T color="ink-muted" v="body-sm">
-          {data
-            ? `${data.sol.toFixed(3)} SOL for network fees`
-            : balances.isError
-              ? 'Couldn’t read balances from devnet'
-              : 'Reading balances…'}
+          {data ? `${data.sol.toFixed(3)} SOL for network fees` : balances.isPending ? 'Reading balances…' : null}
         </T>
       </View>
+      {balances.error ? (
+        <Problem
+          error={balances.error}
+          message="Couldn’t check your balance. Check your connection and retry."
+          onRetry={() => void balances.refetch()}
+        />
+      ) : null}
       <View style={{ flexDirection: 'row', gap: space[3] }}>
-        <Tile busy={faucet.isPending} icon="droplet" label="Get test funds" onPress={() => faucet.mutate(text)} />
+        <Tile busy={faucet.isPending} icon="droplet" label="Get practice money" onPress={() => faucet.mutate(text)} />
         <Tile icon="scan" label="Receive" onPress={() => setReceiving(true)} />
       </View>
       <Sheet onClose={() => setReceiving(false)} title="Receive" visible={receiving}>
         <T color="ink-muted" v="body-sm">
-          Show this code to the seller so they can lock tokens for you.
+          Show this code to the seller so they can lock coins for you.
         </T>
         <View style={{ alignItems: 'center', gap: space[3] }}>
           <QrCode size={220} value={text} />

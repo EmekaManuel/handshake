@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native'
 import { Attribution } from '@/components/ds/attribution'
 import { Badge } from '@/components/ds/badge'
 import { Button } from '@/components/ds/button'
-import { Card, Loading, Note, Problem } from '@/components/ds/card'
+import { Card, Loading, Problem } from '@/components/ds/card'
 import { Icon, IconName } from '@/components/ds/icon'
 import { T } from '@/components/ds/text'
 import { Tone, toneColors } from '@/components/ds/tone'
@@ -13,6 +13,7 @@ import type { TradeTerms } from '@/features/escrow/use-trades'
 import { radius, space, useTheme } from '@/theme'
 import { AlarmType, WatchResult } from '@/utils/api'
 import { grouped, nairaRate, timeOfDay } from '@/utils/format'
+import { alarmMessage } from '@/utils/market-copy'
 import { useNow } from '@/utils/use-now'
 import { useAlarmHistory, useWatchdog } from './use-watchdog'
 
@@ -42,10 +43,11 @@ export function WatchdogPanel({
   if (!locked) return null
   if (!result) {
     const failed = baseline.error ?? check.error
-    if (!failed) return <Loading label="The watchdog is taking its first look…" />
+    if (!failed) return <Loading label="Checking the coin…" />
     return (
       <Problem
-        message={`The watchdog can’t check this token yet. ${failed.message}`}
+        error={failed}
+        message="Couldn’t check this coin. Retry before you trade."
         onRetry={() => void (baseline.error ? baseline.refetch() : check.refetch())}
       />
     )
@@ -57,7 +59,7 @@ export function WatchdogPanel({
   const badge: { tone: Tone; label: string } = alarms
     ? { tone: 'alarm', label: alarms === 1 ? '1 alarm' : `${alarms} alarms` }
     : result.missing.length
-      ? { tone: 'caution', label: 'Partly checked' }
+      ? { tone: 'caution', label: 'Some checks missing' }
       : { tone: 'brand', label: 'All clear' }
 
   return (
@@ -66,7 +68,7 @@ export function WatchdogPanel({
         {/* Developer switch: hold the title to force test alarms. */}
         <Pressable delayLongPress={900} onLongPress={() => setTesting(!testing)} style={{ flex: 1 }}>
           <T accessibilityRole="header" v="headline">
-            Watchdog
+            Trade watch
           </T>
           <T color="ink-muted" v="caption">
             {watching ? `Live · checked ${ago(Math.max(0, now - Math.floor(check.dataUpdatedAt / 1000)))}` : 'Paused'}
@@ -76,14 +78,18 @@ export function WatchdogPanel({
       </View>
       <WatchdogSignals result={result} />
       {check.error ? (
-        <Note tone="caution">The latest check failed: {check.error.message}. Showing the one before.</Note>
+        <Problem
+          error={check.error}
+          message="The latest check failed. Retry for an update."
+          onRetry={() => void check.refetch()}
+        />
       ) : null}
       <T color="ink-muted" v="caption">
-        Checks every 30 s while this screen is open.{' '}
+        Checks every 30 seconds while this screen is open.{' '}
         {record
           ? record.origin === 'first-view'
-            ? `Compared with the token as this phone first saw it (${timeOfDay(record.savedAt)}), not as it was at lock.`
-            : `Compared with the token at lock (${timeOfDay(record.savedAt)}).`
+            ? `This phone started comparing prices at ${timeOfDay(record.savedAt)}.`
+            : `Compared with when you locked the coins (${timeOfDay(record.savedAt)}).`
           : ''}
       </T>
       {open.length ? (
@@ -112,10 +118,10 @@ export function WatchdogPanel({
 }
 
 const TESTS: { type: AlarmType; label: string }[] = [
-  { type: 'PRICE_MOVE', label: 'price move' },
-  { type: 'LIQUIDITY_PULLED', label: 'liquidity pulled' },
-  { type: 'WHALE_SELLING', label: 'whale selling' },
-  { type: 'AUTHORITY_CHANGED', label: 'authority changed' },
+  { type: 'PRICE_MOVE', label: 'price change' },
+  { type: 'LIQUIDITY_PULLED', label: 'harder to sell' },
+  { type: 'WHALE_SELLING', label: 'big holder selling' },
+  { type: 'AUTHORITY_CHANGED', label: 'coin rules change' },
 ]
 
 function TestSwitch({
@@ -139,7 +145,7 @@ function TestSwitch({
         padding: space[3],
       }}
     >
-      <T v="label">Developer test</T>
+      <T v="label">Test alarms</T>
       {TESTS.map((t) => (
         <Button
           key={t.type}
@@ -154,16 +160,16 @@ function TestSwitch({
           void postAlarmNotification({
             trade,
             title: 'Test alarm',
-            body: 'Test alarm: this is how the watchdog sounds with Handshake in the background.',
+            body: 'Test alarm. Open Handshake to see what happened.',
             afterSeconds: 10,
           })
         }
         size="md"
-        title="Send a notification in 10 s"
+        title="Send alert in 10 seconds"
         variant="secondary"
       />
       <Button onPress={() => void watchdog.clearForced()} size="md" title="Clear test alarms" variant="ghost" />
-      <Button onPress={onClose} size="md" title="Hide developer test" variant="ghost" />
+      <Button onPress={onClose} size="md" title="Hide test alarms" variant="ghost" />
     </View>
   )
 }
@@ -180,7 +186,7 @@ export function WatchdogSignals({ result }: { result: WatchResult }) {
         detail={`${nairaRate(s.ngnPerToken)} now, ${nairaRate(s.agreedNgnPerToken)} agreed`}
         first
         icon="trend"
-        label="Price vs agreed rate"
+        label="Price change"
         value={signed(s.priceChangePct)}
       />
       {shown('LIQUIDITY_PULLED') ? (
@@ -190,7 +196,7 @@ export function WatchdogSignals({ result }: { result: WatchResult }) {
             s.liquidity ? `$${grouped(s.liquidity.currentUsd)} now, $${grouped(s.liquidity.baselineUsd)} before` : null
           }
           icon="droplet"
-          label="Pool liquidity"
+          label="How easy it is to sell"
           value={s.liquidity ? signed(s.liquidity.changePct) : null}
         />
       ) : null}
@@ -199,28 +205,28 @@ export function WatchdogSignals({ result }: { result: WatchResult }) {
           alarm={alarmed('WHALE_SELLING')}
           detail={
             s.holders
-              ? `${s.holders.watched} top holders watched${s.holders.unseen ? `, ${s.holders.unseen} no longer listed` : ''}, pools excluded`
+              ? `Watching ${s.holders.watched} big holders${s.holders.unseen ? ` · ${s.holders.unseen} missing` : ''}`
               : null
           }
           icon="users"
           label="Big holders"
-          value={s.holders ? (s.holders.worstDropPct > 0 ? `−${s.holders.worstDropPct}%` : 'No sales') : null}
+          value={s.holders ? (s.holders.worstDropPct > 0 ? `−${s.holders.worstDropPct}%` : 'No drop seen') : null}
         />
       ) : null}
       {shown('AUTHORITY_CHANGED') ? (
         <Signal
           alarm={alarmed('AUTHORITY_CHANGED')}
           detail={
-            s.authorities ? `mint ${authority(s.authorities.mint)}, freeze ${authority(s.authorities.freeze)}` : null
+            s.authorities ? `Print ${authority(s.authorities.mint)}, freeze ${authority(s.authorities.freeze)}` : null
           }
           icon="key"
-          label="Token authorities"
+          label="What the creator can do"
           value={s.authorities ? (s.authorities.changed.length ? 'Changed' : 'Unchanged') : null}
         />
       ) : null}
       {s.isStable ? (
         <T color="ink-muted" style={{ paddingTop: space[2] }} v="body-sm">
-          Official stablecoin: only the naira price is watched.
+          We only watch the naira price for this coin.
         </T>
       ) : null}
     </View>
@@ -278,7 +284,7 @@ function Signal({
         ) : null}
       </View>
       <T color={look.ink} style={{ flexShrink: 0 }} v="headline">
-        {value ?? (alarm ? 'Alarm' : 'Not checked')}
+        {value ?? (alarm ? 'Alarm' : 'Check again')}
       </T>
     </View>
   )
@@ -296,7 +302,7 @@ export function AlarmHistory({ trade }: { trade: string }) {
       {[...history.data].reverse().map((e) => (
         <View key={`${e.type}-${e.raisedAt}`}>
           <T color={e.clearedAt ? 'ink-muted' : 'alarm-ink'} v="body-sm">
-            {e.message}
+            {alarmMessage(e.type, e.message)}
           </T>
           <T color="ink-muted" v="caption">
             Raised {timeOfDay(e.raisedAt)} ·{' '}

@@ -8,13 +8,13 @@ import { Screen } from '@/components/ds/screen'
 import { Snackbar } from '@/components/ds/snackbar'
 import { NotificationsOff } from '@/features/alarm/permission'
 import { useRefreshChain } from '@/features/escrow/use-trades'
+import { FirstRunGuide } from '@/features/home/first-run-guide'
 import { TryIt } from '@/features/home/try-it'
 import { Welcome } from '@/features/home/welcome'
 import { TradeList } from '@/features/trade/trade-list'
 import { Balance, useFaucet } from '@/features/wallet/balance'
 import { WalletPill } from '@/features/wallet/wallet-pill'
 import { useTheme } from '@/theme'
-import { formatError } from '@/utils/format-error'
 
 export default function HomeScreen() {
   const { account } = useMobileWallet()
@@ -34,16 +34,11 @@ function Home({ address }: { address: PublicKey }) {
       overlay={
         sent ? (
           <Snackbar
-            message={`Sent ${sent.sol} SOL and ${sent.husdt} hUSDT${sent.confirmed ? '' : ', waiting for devnet'}`}
+            message={`Sent ${sent.sol} SOL and ${sent.husdt} hUSDT${sent.confirmed ? '' : '. Check your balance in a moment.'}`}
             onDone={faucet.reset}
           />
         ) : faucet.error ? (
-          <Snackbar
-            failed
-            message={formatError(faucet.error)}
-            onDone={faucet.reset}
-            onRetry={() => faucet.mutate(address.toBase58())}
-          />
+          <Snackbar error={faucet.error} onDone={faucet.reset} onRetry={() => faucet.mutate(address.toBase58())} />
         ) : null
       }
       refreshControl={
@@ -63,6 +58,7 @@ function Home({ address }: { address: PublicKey }) {
       <Balance address={address} faucet={faucet} />
       <TradeList owner={address} />
       <TryIt />
+      <FirstRunGuide />
     </Screen>
   )
 }

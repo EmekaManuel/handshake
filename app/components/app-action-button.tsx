@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { AppStatus, AppStatusProps } from '@/components/app-status'
 import { Button, ButtonVariant } from '@/components/ds/button'
+import { Problem } from '@/components/ds/card'
 import { space } from '@/theme'
-import { formatError } from '@/utils/format-error'
 
 /**
  * A Button that runs an async action, keeps it from floating as an unhandled
@@ -24,6 +24,7 @@ export function AppActionButton({
 }) {
   const [isLoading, setIsLoading] = useState(false)
   const [status, setStatus] = useState<AppStatusProps | null>(null)
+  const [failure, setFailure] = useState<{ error: unknown } | null>(null)
 
   async function submit() {
     if (isLoading) {
@@ -31,10 +32,11 @@ export function AppActionButton({
     }
     setIsLoading(true)
     setStatus(null)
+    setFailure(null)
     try {
       setStatus((await onPress()) ?? null)
     } catch (error) {
-      setStatus({ description: formatError(error), status: 'danger', title: `${title} failed` })
+      setFailure({ error })
     } finally {
       setIsLoading(false)
     }
@@ -43,6 +45,7 @@ export function AppActionButton({
   return (
     <View style={{ gap: space[2] }}>
       {status ? <AppStatus {...status} /> : null}
+      {failure ? <Problem error={failure.error} onRetry={disabled ? undefined : () => void submit()} /> : null}
       <Button
         disabled={disabled}
         loading={isLoading}

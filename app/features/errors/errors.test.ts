@@ -1,31 +1,41 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { formatError } from '../../utils/format-error'
+import { errorDetails, formatError } from '../../utils/format-error'
+import { alarmMessage, riskReason } from '../../utils/market-copy'
 
 const says = (message: string, expected: RegExp) => assert.match(formatError(new Error(message)), expected)
 
 test('wallet refusals are explained', () => {
-  says('-3/sign request declined', /declined the request in your wallet/)
-  says('-1/authorization request failed', /didn’t authorize/)
-  says('Found no installed wallet that supports the mobile wallet protocol.', /No compatible wallet/)
-  says('java.util.concurrent.CancellationException', /closed before finishing/)
-  says('-2/payloads invalid for signing', /couldn’t send the transaction/)
+  says('-3/sign request declined', /declined in your wallet/)
+  says('-1/authorization request failed', /didn’t approve/)
+  says('Found no installed wallet that supports the mobile wallet protocol.', /Install a Solana wallet/)
+  says('java.util.concurrent.CancellationException', /closed early/)
+  says('-2/payloads invalid for signing', /wallet request expired/)
 })
 
 test('devnet trouble is explained', () => {
-  says('failed to get recent blockhash: TypeError: Network request failed', /Couldn’t reach Solana devnet/)
-  says('429 Too Many Requests: {"jsonrpc":"2.0"}', /Devnet is busy/)
+  says('failed to get recent blockhash: TypeError: Network request failed', /Check your connection/)
+  says('429 Too Many Requests: {"jsonrpc":"2.0"}', /service is busy/)
   says('Signature has expired: block height exceeded.', /expired/)
 })
 
-test('the app’s own messages pass through unchanged', () => {
-  for (const message of [
-    'Not enough hUSDT for this trade.',
-    'The Handshake server took too long to answer. Try again.',
-    'Cancelled',
-    'Could not reach the Handshake server. Check your connection.',
-  ])
-    assert.equal(formatError(new Error(message)), message)
+test('unknown errors stay in Details and known errors give a next step', () => {
+  const raw = 'Unknown RPC error with program logs'
+  const error = new Error(raw)
+  assert.equal(errorDetails(error), raw)
+  assert.equal(formatError(error, 'Check your connection and retry.'), 'Check your connection and retry.')
+  says('Not enough hUSDT for this trade.', /Get practice money on Home/)
+  says('Sent, but devnet has not confirmed it yet.', /Check the trade before trying again/)
+})
+
+test('old market messages keep the warning and useful figures in plain language', () => {
+  assert.match(alarmMessage('PRICE_MOVE', 'Price is 4.2% below the agreed rate.'), /4.2% below what you agreed/)
+  assert.match(
+    alarmMessage('LIQUIDITY_PULLED', 'Test alarm: liquidity down 82% in 4 minutes.'),
+    /^Test alarm. Trading funds dropped 82%/,
+  )
+  assert.match(riskReason('The top 10 holders own 80% of the supply.'), /80% of this coin. Keep the amount small/)
+  assert.match(riskReason('Unknown mint authority result'), /choose another coin/)
 })
 
 test('the server client gives up, and never returns an unreadable reply', async (t) => {

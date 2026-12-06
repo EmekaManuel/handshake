@@ -1,9 +1,11 @@
 import { PropsWithChildren } from 'react'
 import { ActivityIndicator, View, ViewStyle } from 'react-native'
 import { Button } from '@/components/ds/button'
+import { Disclosure } from '@/components/ds/disclosure'
 import { Icon, IconName } from '@/components/ds/icon'
 import { T } from '@/components/ds/text'
 import { radius, space, useTheme } from '@/theme'
+import { errorDetails, formatError } from '@/utils/format-error'
 import { Tone, toneColors } from './tone'
 
 export function Card({ children, style }: PropsWithChildren<{ style?: ViewStyle }>) {
@@ -64,11 +66,13 @@ export function Loading({ label }: { label: string }) {
   )
 }
 
-export function Problem({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export function Problem({ error, message, onRetry }: { error?: unknown; message?: string; onRetry?: () => void }) {
+  const details = errorDetails(error)
   return (
     <View style={{ gap: space[2] }}>
-      <Note tone="alarm">{message}</Note>
-      {onRetry ? <Button icon="refresh" onPress={onRetry} size="md" title="Try again" variant="secondary" /> : null}
+      <Note tone="alarm">{formatError(error, message)}</Note>
+      {onRetry ? <Button icon="refresh" onPress={onRetry} size="md" title="Retry" variant="secondary" /> : null}
+      {details ? <Disclosure label="Details">{details}</Disclosure> : null}
     </View>
   )
 }

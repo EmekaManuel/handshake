@@ -11,7 +11,7 @@ export type TradeCardStatus = 'locked' | 'alarm' | 'expired'
 const looks: Record<TradeCardStatus, { tone: Tone; label: string }> = {
   locked: { tone: 'brand', label: 'Locked' },
   alarm: { tone: 'alarm', label: 'Alarm' },
-  expired: { tone: 'caution', label: 'Expired' },
+  expired: { tone: 'caution', label: 'Time’s up' },
 }
 
 /** One open trade in the Home list; the whole row opens it. */

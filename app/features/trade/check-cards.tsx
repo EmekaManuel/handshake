@@ -2,12 +2,14 @@ import { View } from 'react-native'
 import { AmountDisplay } from '@/components/ds/amount-display'
 import { Attribution } from '@/components/ds/attribution'
 import { Card, Loading, Problem } from '@/components/ds/card'
+import { Disclosure } from '@/components/ds/disclosure'
 import { Icon } from '@/components/ds/icon'
 import { RateBand } from '@/components/ds/rate-band'
 import { T } from '@/components/ds/text'
 import { radius, space, useTheme } from '@/theme'
 import { Quote, RiskResult } from '@/utils/api'
 import { naira, nairaRate, nairaTotal, tokens } from '@/utils/format'
+import { riskReason } from '@/utils/market-copy'
 import { STABLE_MINTS } from '@/utils/mints'
 
 type Q<T> = { data: T | undefined; isPending: boolean; error: Error | null; refetch: () => unknown }
@@ -19,7 +21,8 @@ export function QuoteCard({ query, symbol }: { query: Q<Quote>; symbol: string }
     if (query.isPending) return <Loading label="Getting the naira rate…" />
     return (
       <Problem
-        message={`Couldn’t load the naira rate. ${query.error?.message ?? ''}`}
+        error={query.error}
+        message="Couldn’t load the naira rate. Retry before you agree."
         onRetry={() => void query.refetch()}
       />
     )
@@ -35,8 +38,8 @@ export function QuoteCard({ query, symbol }: { query: Q<Quote>; symbol: string }
           bandPct={q.band.pct}
           detail={
             q.sevenDayUnit === 'token'
-              ? `The range is in naira per ${symbol}, now ${nairaRate(week.current)}.`
-              : `The range is the naira against the dollar, now ${naira(week.current, 2)} per $1.`
+              ? `${symbol} today: ${nairaRate(week.current)} per coin.`
+              : `Today: ${naira(week.current, 2)} per $1.`
           }
           headline={headline}
           high={week.high}
@@ -48,20 +51,20 @@ export function QuoteCard({ query, symbol }: { query: Q<Quote>; symbol: string }
         <Card>
           <View>
             <T color="ink-muted" v="label">
-              Rate today
+              Today’s rate
             </T>
             <T v="headline">{headline}</T>
           </View>
           <T color="ink-muted" v="body-sm">
-            CoinGecko has no 7-day naira history for this token, so there is no range to compare today’s rate with.
+            No 7-day prices for this coin. Check today’s rate before you agree.
           </T>
           <Attribution />
         </Card>
       )}
       <Card>
         <AmountDisplay
-          detail={`${tokens(q.amount)} ${symbol} · fair between ${nairaTotal(q.band.low)} and ${nairaTotal(q.band.high)}`}
-          label="Buyer pays you, in cash"
+          detail={`${tokens(q.amount)} ${symbol} · typical offer ${nairaTotal(q.band.low)} to ${nairaTotal(q.band.high)}`}
+          label="Buyer pays you in cash"
           naira={q.nairaMid}
           size="md"
         />
@@ -77,10 +80,11 @@ export function RiskCard({ query, mint, symbol }: { query: Q<RiskResult>; mint: 
   const { c } = useTheme()
   const r = query.data
   if (!r) {
-    if (query.isPending) return <Loading label="Scoring the risk…" />
+    if (query.isPending) return <Loading label="Checking the coin’s risk…" />
     return (
       <Problem
-        message={`Couldn’t load the risk score. ${query.error?.message ?? ''}`}
+        error={query.error}
+        message="Couldn’t check this coin’s risk. Retry before you trade."
         onRetry={() => void query.refetch()}
       />
     )
@@ -96,7 +100,7 @@ export function RiskCard({ query, mint, symbol }: { query: Q<RiskResult>; mint: 
       <View style={{ alignItems: 'center', flexDirection: 'row', gap: space[3] }}>
         <View style={{ flex: 1 }}>
           <T color="ink-muted" v="label">
-            Rug-risk check
+            Coin risk check
           </T>
           <T v="headline">
             {symbol} · {incomplete ? 'Not fully checked' : `${r.level} risk`}
@@ -106,13 +110,13 @@ export function RiskCard({ query, mint, symbol }: { query: Q<RiskResult>; mint: 
           <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 2 }}>
             <T v="title">{r.score}</T>
             <T color="ink-muted" v="caption">
-              /100 safe
+              /100
             </T>
           </View>
         )}
       </View>
       <View
-        accessibilityLabel={incomplete ? 'Safety score not complete' : `Safety score ${r.score} out of 100`}
+        accessibilityLabel={incomplete ? 'Risk check incomplete' : `Risk check score ${r.score} out of 100`}
         accessible
         style={{ backgroundColor: c['surface-sunken'], borderRadius: radius.pill, height: 8, overflow: 'hidden' }}
       >
@@ -122,19 +126,22 @@ export function RiskCard({ query, mint, symbol }: { query: Q<RiskResult>; mint: 
       </View>
       <View style={{ gap: space[2] }}>
         {r.reasons.length === 0 && !incomplete ? (
-          <Reason color="brand-ink" icon="check" text="No red flags found." />
+          <Reason color="brand-ink" icon="check" text="No warning signs found." />
         ) : null}
         {r.reasons.map((reason) => (
-          <Reason color={reasonColor} icon="alert" key={reason} text={reason} />
+          <Reason color={reasonColor} icon="alert" key={reason} text={riskReason(reason)} />
         ))}
         {r.missing.length > 0 ? (
           <Reason
             color={incomplete ? 'caution-ink' : 'ink-muted'}
             icon="help"
-            text={`Couldn’t check: ${r.missing.join(', ')}.`}
+            text="Some checks are missing. Choose another coin if you’re unsure."
           />
         ) : null}
       </View>
+      <Disclosure label="What does this mean?">
+        We look at who owns the coins and how easy they are to sell. More warning signs mean a lower score.
+      </Disclosure>
       <Attribution />
     </Card>
   )

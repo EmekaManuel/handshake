@@ -160,6 +160,8 @@ test('sends the high-priority Android channel and cold-start alarm fields to Exp
     expect(url).toBe('https://exp.host/--/api/v2/push/send')
     expect(JSON.parse(String(request?.body))).toMatchObject([{
       to: tokens.buyer, channelId: 'handshake-alarm', priority: 'high', sound: 'handshake_alarm.wav',
+      title: 'Replay · Harder to sell',
+      body: 'Buyers pulled money out. Check the deal before paying or sending coins.',
       data: { trade, alarmType: 'LIQUIDITY_PULLED', timestamp, message: 'Liquidity down', demo: true },
     }])
   } finally {

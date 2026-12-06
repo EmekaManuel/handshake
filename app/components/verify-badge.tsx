@@ -14,19 +14,19 @@ const looks: Record<VerifyResult['status'], { tone: Tone; icon: IconName; title:
       tone: 'brand',
       icon: 'shieldCheck',
       title: (s) => `Verified ${s}`,
-      sub: 'Matches the official Solana contract listed on CoinGecko.',
+      sub: 'CoinGecko lists this as the real coin. Check the naira rate next.',
     },
     IMPOSTER: {
       tone: 'alarm',
       icon: 'alert',
-      title: (s) => `Not the real ${s}`,
-      sub: 'This token copies the name. Locking is blocked.',
+      title: (s) => `This isn’t the real ${s}`,
+      sub: 'Don’t accept it. Ask for the real one.',
     },
     UNLISTED: {
       tone: 'caution',
       icon: 'help',
       title: () => 'Not listed on CoinGecko',
-      sub: 'There is no official contract to check against. Trade at your own risk.',
+      sub: 'We can’t verify this coin. Only trade it if you know it well.',
     },
   }
 
@@ -39,10 +39,11 @@ export function VerifyBadge({
   const { c } = useTheme()
   const data = query.data
   if (!data) {
-    if (query.isPending) return <Loading label="Checking this is the real coin…" />
+    if (query.isPending) return <Loading label="Checking if this coin is real…" />
     return (
       <Problem
-        message={`Couldn’t run the real-coin check. ${query.error?.message ?? ''}`}
+        error={query.error}
+        message="Couldn’t verify this coin. Retry before you trade."
         onRetry={query.refetch ? () => void query.refetch!() : undefined}
       />
     )
@@ -83,7 +84,7 @@ export function VerifyBadge({
           </T>
           {data.status === 'IMPOSTER' && data.officialMint ? (
             <View style={{ marginTop: space[1] }}>
-              <AddressChip address={data.officialMint} label="Real mint" />
+              <AddressChip address={data.officialMint} label="Real coin address" />
             </View>
           ) : null}
         </View>

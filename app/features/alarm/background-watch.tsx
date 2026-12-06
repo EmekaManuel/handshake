@@ -7,7 +7,7 @@ import * as Notifications from 'expo-notifications'
 import { useEffect, useRef, useState } from 'react'
 import { Platform, Pressable } from 'react-native'
 import { Button } from '@/components/ds/button'
-import { Card, Note } from '@/components/ds/card'
+import { Card, Problem } from '@/components/ds/card'
 import { T } from '@/components/ds/text'
 import type { TradeTerms } from '@/features/escrow/use-trades'
 import { useBaseline } from '@/features/watchdog/use-watchdog'
@@ -128,30 +128,24 @@ function WatchRegistration({ trade, role, terms, watching, closed }: Parameters<
         </T>
       </Pressable>
       {error || token.error || baseline.error ? (
-        <>
-          <Note tone="caution">
-            Couldn’t set up background alarms. The watchdog still works while this screen is open.
-          </Note>
-          <Button
-            onPress={() => {
-              if (token.error) void refetch()
-              else if (baseline.error) void baseline.refetch()
-              else mutate(variables ?? false)
-            }}
-            size="md"
-            title="Retry background alarms"
-            variant="secondary"
-          />
-        </>
+        <Problem
+          error={error ?? token.error ?? baseline.error}
+          message="Couldn’t set up alerts. Retry, or keep the trade open for checks."
+          onRetry={() => {
+            if (token.error) void refetch()
+            else if (baseline.error) void baseline.refetch()
+            else mutate(variables ?? false)
+          }}
+        />
       ) : isSuccess ? (
         <T color="ink-muted" v="body-sm">
           {variables
-            ? 'Test queued for the next scheduler check. You can lock your phone now.'
+            ? 'Test queued. You can lock your phone now.'
             : 'This phone can receive alerts while the trade is open.'}
         </T>
       ) : (
         <T color="ink-muted" v="body-sm">
-          Your wallet authorizes alarms for this trade once on this phone.
+          Confirm in your wallet once to get alerts for this trade.
         </T>
       )}
       {testing ? (
@@ -159,7 +153,7 @@ function WatchRegistration({ trade, role, terms, watching, closed }: Parameters<
           disabled={!ready || isPending}
           onPress={() => mutate(true)}
           size="md"
-          title="Fire test alarm in 10 seconds"
+          title="Send a test alarm in 10 seconds"
           variant="secondary"
         />
       ) : null}

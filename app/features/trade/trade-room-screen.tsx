@@ -36,20 +36,19 @@ import { space } from '@/theme'
 import { VerifyResult, apiGet } from '@/utils/api'
 import { clock, nairaRate, nairaTotal, short, timeOfDay, tokens } from '@/utils/format'
 import { useNow } from '@/utils/use-now'
-import { formatError } from '@/utils/format-error'
 
 type Status = 'locked' | 'expired' | Outcome
 
 const statusLooks: Record<Status, { label: string; tone: Tone; note: string }> = {
-  locked: { label: 'Locked', tone: 'brand', note: 'The tokens are held in escrow on devnet.' },
+  locked: { label: 'Locked', tone: 'brand', note: 'The coins stay locked safely until you meet.' },
   expired: {
-    label: 'Expired',
+    label: 'Time’s up',
     tone: 'caution',
-    note: 'The time ran out. The tokens stay in escrow until released, reclaimed or cancelled.',
+    note: 'Time’s up. The seller can take the coins back.',
   },
-  released: { label: 'Released', tone: 'neutral', note: 'The tokens went to the buyer.' },
-  cancelled: { label: 'Cancelled', tone: 'neutral', note: 'The buyer cancelled. The tokens went back to the seller.' },
-  reclaimed: { label: 'Reclaimed', tone: 'neutral', note: 'The seller took the tokens back after expiry.' },
+  released: { label: 'Coins sent', tone: 'neutral', note: 'The buyer got the coins.' },
+  cancelled: { label: 'Cancelled', tone: 'neutral', note: 'The buyer cancelled. The seller got the coins back.' },
+  reclaimed: { label: 'Coins returned', tone: 'neutral', note: 'The seller took the coins back when time ran out.' },
 }
 
 export function tradeLink(address: string) {
@@ -121,7 +120,7 @@ export function TradeRoomScreen({
                 void Linking.openURL(`https://explorer.solana.com/tx/${outcome.data!.signature}?cluster=devnet`)
               }
               size="md"
-              title="View the closing transaction"
+              title="Open the closing record"
               variant="secondary"
             />
           ) : null}
@@ -129,13 +128,21 @@ export function TradeRoomScreen({
       ) : null}
       {!status ? (
         trade.isError ? (
-          <Problem message="Couldn’t read the trade from devnet. Retrying…" />
+          <Problem
+            error={trade.error}
+            message="Couldn’t load the trade. Check your connection and retry."
+            onRetry={() => void trade.refetch()}
+          />
         ) : trade.data === null && outcome.isError ? (
-          <Problem message="Couldn’t read this trade’s history from devnet. Retrying…" />
+          <Problem
+            error={outcome.error}
+            message="Couldn’t load the trade history. Retry in a moment."
+            onRetry={() => void outcome.refetch()}
+          />
         ) : trade.data === null ? (
-          <Loading label="No trade at this address yet. Still looking…" />
+          <Loading label="Still looking for this trade. If it doesn’t show up, check the code in the invite." />
         ) : (
-          <Loading label="Reading the trade from devnet…" />
+          <Loading label="Finding your trade…" />
         )
       ) : null}
 
@@ -145,15 +152,14 @@ export function TradeRoomScreen({
       {practice && status === 'locked' ? (
         <>
           <Note icon="help" tone="neutral">
-            The bot is the seller. Step 1: scroll down and tap Play replay to watch the alarm fire on a past rug. Step
-            2: tap Sign and release with bot to receive the tokens. No cash changes hands.
+            This trade uses practice money. Tap Play replay to see an alarm. Then tap Confirm and get coins.
           </Note>
           <ReplayPlayer />
         </>
       ) : null}
       {practice && status === 'released' ? (
         <Note icon="check" tone="brand">
-          Practice complete. The tokens are in your wallet: check the balance on the home screen.
+          Practice complete. Check your balance on Home.
         </Note>
       ) : null}
       {trade.data && terms.data?.pending ? <Offer terms={terms.data} trade={trade.data} /> : null}
@@ -193,16 +199,22 @@ function Amount({
   const amount = tradeTokens(trade)
   const what =
     amount === null ? `${trade.amount} units of ${short(trade.mint)}` : `${tokens(amount)} ${TEST_TOKEN_SYMBOL}`
-  const doing =
-    party === 'seller' ? `Selling ${what} for` : party === 'buyer' ? `Buying ${what} for` : `${what} in escrow`
+  const doing = party === 'seller' ? `Selling ${what} for` : party === 'buyer' ? `Buying ${what} for` : `${what} locked`
   if (!terms.data) {
-    if (terms.isError) return <Problem message={formatError(terms.error)} onRetry={() => void terms.refetch()} />
+    if (terms.isError)
+      return (
+        <Problem
+          error={terms.error}
+          message="Couldn’t load the agreed price. Retry in a moment."
+          onRetry={() => void terms.refetch()}
+        />
+      )
     return <Loading label="Reading the agreed terms…" />
   }
   const { ngnPerToken, agreedAt } = terms.data
   const source = agreedAt
-    ? `re-quoted and signed by both at ${timeOfDay(new Date(agreedAt * 1000).toISOString())}`
-    : 'the rate the seller recorded at lock'
+    ? `confirmed by both at ${timeOfDay(new Date(agreedAt * 1000).toISOString())}`
+    : 'the price when the seller locked the coins'
   return (
     <Card>
       {amount === null ? (
@@ -212,7 +224,7 @@ function Amount({
       ) : (
         <AmountDisplay
           center
-          detail={`${nairaRate(ngnPerToken)} per token, ${source}`}
+          detail={`${nairaRate(ngnPerToken)} per coin, ${source}`}
           label={doing}
           naira={amount * ngnPerToken}
         />
@@ -235,12 +247,12 @@ function Offer({ trade, terms }: { trade: Trade; terms: TradeTerms }) {
   const amount = tradeTokens(trade)
   const offer = terms.pending!
   const mine = party === offer.by
-  const total = amount === null ? `${nairaRate(offer.ngnPerToken)} per token` : nairaTotal(amount * offer.ngnPerToken)
+  const total = amount === null ? `${nairaRate(offer.ngnPerToken)} per coin` : nairaTotal(amount * offer.ngnPerToken)
   return (
     <Note icon="refresh" tone={mine ? 'neutral' : 'caution'}>
       {mine
         ? `You offered a new price: ${total}. Nothing changes until the ${offer.by === 'seller' ? 'buyer' : 'seller'} accepts it.`
-        : `The ${offer.by} offered a new price: ${total} (${nairaRate(offer.ngnPerToken)} per token). The old rate stands until you accept.`}
+        : `The ${offer.by} offered a new price: ${total} (${nairaRate(offer.ngnPerToken)} per coin). Accept it to use the new price.`}
     </Note>
   )
 }
@@ -255,7 +267,7 @@ function ReferenceToken({ mint }: { mint: string }) {
   })
   return (
     <View style={{ gap: space[2] }}>
-      <AddressChip address={mint} label="Reference token (mainnet)" />
+      <AddressChip address={mint} label="Coin we watch" />
       <VerifyBadge query={verify} />
     </View>
   )
@@ -295,7 +307,7 @@ function Actions({
   if (!party)
     return (
       <T center color="ink-muted" v="body-sm">
-        The selected wallet is not part of this trade.
+        This wallet isn’t part of the trade. Switch to the buyer’s or seller’s wallet.
       </T>
     )
 
@@ -310,7 +322,16 @@ function Actions({
 
   return (
     <>
-      {error ? <Note tone="alarm">{formatError(error)}</Note> : null}
+      {error ? (
+        <Problem
+          error={error}
+          onRetry={() => {
+            if (requote.error && step && step.kind !== 'waiting') requote.mutate(step.rate)
+            else if (action.error && action.variables) action.mutate(action.variables)
+            else void refresh()
+          }}
+        />
+      ) : null}
       {step?.kind === 'accept' ? (
         <Button
           disabled={busy}
@@ -334,7 +355,7 @@ function Actions({
               disabled={busy}
               loading={action.isPending}
               onPress={() => action.mutate('reclaim')}
-              title={amount === null ? 'Reclaim tokens' : `Reclaim ${tokens(amount)} ${TEST_TOKEN_SYMBOL}`}
+              title={amount === null ? 'Take your coins back' : `Take back ${tokens(amount)} ${TEST_TOKEN_SYMBOL}`}
             />
           ) : null}
           <SellerRelease {...handshake} variant={step?.kind === 'accept' || expired ? 'secondary' : 'primary'} />
@@ -346,7 +367,7 @@ function Actions({
           icon="refresh"
           loading={requote.isPending}
           onPress={() => requote.mutate(step.rate)}
-          title={`Re-quote at ${total(step.rate)}`}
+          title={`Offer ${total(step.rate)}`}
           variant="secondary"
         />
       ) : null}
@@ -363,7 +384,7 @@ function Actions({
           disabled
           onPress={() => {}}
           size="md"
-          title={`Reclaim after expiry · ${clock(Math.max(0, trade.expiryTs - now))}`}
+          title={`Take coins back in ${clock(Math.max(0, trade.expiryTs - now))}`}
           variant="ghost"
         />
       )}
@@ -382,11 +403,9 @@ function Invite({ trade, initiallyOpen }: { trade: Trade; initiallyOpen: boolean
       {open ? (
         <>
           <QrCode value={link} />
-          <T center selectable v="mono">
-            {link}
-          </T>
+          <AddressChip address={trade.address} label="Trade code" />
           <T color="ink-muted" v="body-sm">
-            The trade also appears on the buyer’s home screen once their wallet is connected.
+            Send the link or show this code to the buyer.
           </T>
           <Button
             onPress={() => void Share.share({ message: link })}
@@ -412,7 +431,7 @@ function Parties({ trade, address }: { trade: Trade; address: string }) {
     <Card>
       <AddressChip address={trade.seller} label={party === 'seller' ? 'Seller (you)' : 'Seller'} />
       <AddressChip address={trade.buyer} label={party === 'buyer' ? 'Buyer (you)' : 'Buyer'} />
-      <AddressChip address={address} label="Trade" />
+      <AddressChip address={address} label="Trade code" />
     </Card>
   )
 }

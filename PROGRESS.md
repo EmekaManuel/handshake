@@ -405,6 +405,15 @@ Switching the emulator between light and dark while Fake Wallet was open to auth
 | Locked-phone alarm | **not run**: needs Firebase, Expo and Cloudflare set up |
 | Release by camera scan | not rerun (no second screen); it passed in Phase 6 |
 
+## Phase 3 Prompt 17: plain language (6 Dec 2026)
+
+- **Copy audit** is in [docs/copy-audit.md](docs/copy-audit.md): every screen, sheet, alarm, notification, widget string and error, with current and new text. The audit table was applied in the same pass, not shown first.
+- **Glossary applied.** Wallet and network errors now show a short message with what to do next; the raw error sits behind a closed "Details" toggle (cards and snackbar). Alarm, risk and trust warnings say what happened and what to do. New shared pieces: `utils/market-copy.ts` (alarm and risk wording, also used by the widget), `utils/format-error.ts`, `components/ds/disclosure.tsx`.
+- **First-run guide:** three steps after the welcome screen once a wallet connects, skippable, never shown again once done, reopenable from the wallet menu → Settings → "How Handshake works". The last step offers a practice trade.
+- **"What does this mean?"** rows sit next to the risk card, trust card and 7-day rate range.
+- **Checks:** 30 app tests, 112 backend tests, both type checks and `expo lint` pass. A grep of the app source for the banned words (escrow, PDA, mint, authority, liquidity, devnet, lamports, signature, base58, RPC, slippage, on-chain, program) finds them only in code identifiers and internal error strings that the error mapper translates; none in text shown on a screen.
+- **Not yet done for this prompt:** the before/after screenshots and the clean-device re-run on the Phase 3 build. Prompts 18 (any token) and 19 (trade link preview) are not started.
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home

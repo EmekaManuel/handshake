@@ -2,6 +2,7 @@ import { View } from 'react-native'
 import { Attribution } from '@/components/ds/attribution'
 import { Badge } from '@/components/ds/badge'
 import { Card } from '@/components/ds/card'
+import { Disclosure } from '@/components/ds/disclosure'
 import { T } from '@/components/ds/text'
 import { radius, space, useTheme } from '@/theme'
 
@@ -40,11 +41,15 @@ export function RateBand({
       <View style={{ alignItems: 'flex-start', flexDirection: 'row', gap: space[3] }}>
         <View style={{ flex: 1 }}>
           <T color="ink-muted" v="label">
-            Fair rate today
+            Today’s rate
           </T>
           <T v="headline">{headline}</T>
         </View>
-        <Badge dot label={inside ? 'In fair band' : 'Outside band'} tone={inside ? 'brand' : 'caution'} />
+        <Badge
+          dot
+          label={agreed === today ? 'Market estimate' : inside ? 'Near agreed price' : 'Away from agreed price'}
+          tone={inside ? 'brand' : 'caution'}
+        />
       </View>
       <View
         accessibilityLabel={`7-day range ${rangeLabel(low)} to ${rangeLabel(high)}. Today ${rangeLabel(today)}.`}
@@ -79,10 +84,10 @@ export function RateBand({
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <T color="ink-muted" v="caption">
-          7d low {rangeLabel(low)}
+          7-day low {rangeLabel(low)}
         </T>
         <T color="ink-muted" v="caption">
-          7d high {rangeLabel(high)}
+          7-day high {rangeLabel(high)}
         </T>
       </View>
       {detail ? (
@@ -90,6 +95,14 @@ export function RateBand({
           {detail}
         </T>
       ) : null}
+      {!inside ? (
+        <T color="caution-ink" v="body-sm">
+          The price is away from the agreed rate. Check it before you pay.
+        </T>
+      ) : null}
+      <Disclosure label="What does this mean?">
+        This shows the highest and lowest prices over seven days. The dot shows today’s rate.
+      </Disclosure>
       <Attribution />
     </Card>
   )

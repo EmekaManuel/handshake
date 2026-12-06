@@ -3,6 +3,7 @@ import { TextInput, TextInputProps, View } from 'react-native'
 import { Icon } from '@/components/ds/icon'
 import { T } from '@/components/ds/text'
 import { control, fonts, radius, space, useTheme } from '@/theme'
+import { short } from '@/utils/format'
 
 export function TextField({
   label,
@@ -10,8 +11,16 @@ export function TextField({
   error,
   suffix,
   mono,
+  shortenAddress,
   ...input
-}: TextInputProps & { label: string; helper?: string; error?: string; suffix?: string; mono?: boolean }) {
+}: TextInputProps & {
+  label: string
+  helper?: string
+  error?: string
+  suffix?: string
+  mono?: boolean
+  shortenAddress?: boolean
+}) {
   const { c } = useTheme()
   const [focused, setFocused] = useState(false)
   return (
@@ -40,6 +49,7 @@ export function TextField({
           onBlur={() => setFocused(false)}
           onFocus={() => setFocused(true)}
           selectionColor={c.focus}
+          value={shortenAddress && input.value && !focused ? short(input.value) : input.value}
           style={{
             color: c.ink,
             flex: 1,

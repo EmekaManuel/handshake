@@ -10,7 +10,7 @@ export default function Trade() {
   if (!pda || !MINT_RE.test(pda))
     return (
       <Screen title="Trade room">
-        <Problem message="That is not a trade address." />
+        <Problem message="This trade code is invalid. Ask for a new invite." />
       </Screen>
     )
   return <TradeRoomScreen address={pda} key={pda} showInvite={invite === '1'} />

@@ -85,11 +85,11 @@ export interface Verdict {
 }
 
 const LABELS: Record<CheckId, string> = {
-  code: 'A Handshake release code',
+  code: 'A Handshake buyer code',
   trade: 'Made for this trade',
-  locked: 'Tokens still in escrow',
-  buyer: 'Names this trade’s buyer',
-  signature: 'Signed by the buyer’s wallet',
+  locked: 'Coins still locked',
+  buyer: 'Matches this buyer',
+  signature: 'Confirmed in the buyer’s wallet',
   time: 'Made in the last 2 minutes',
 }
 
@@ -120,16 +120,16 @@ export function verifyRelease(
 
   const results: Record<CheckId, string | null | undefined> = {
     // undefined = not checked, null = passed, a string = why it failed
-    code: payload ? null : 'This QR code isn’t a Handshake release code.',
+    code: payload ? null : 'This isn’t a buyer code. Ask the buyer for a new one.',
     trade: undefined,
-    locked: onChain ? null : 'This trade is already closed, so there is nothing to release.',
+    locked: onChain ? null : 'This trade is closed. Go back and check its status.',
     buyer: undefined,
     signature: undefined,
     time: undefined,
   }
 
   if (payload) {
-    results.trade = payload.trade === expected.trade ? null : 'It was signed for a different trade.'
+    results.trade = payload.trade === expected.trade ? null : 'This code is for another trade. Ask for the right code.'
     const age = now - payload.ts
     results.time =
       Math.abs(age) <= RELEASE_TTL_SECS
@@ -139,10 +139,10 @@ export function verifyRelease(
           : `It is dated ${span(-age)} ahead. Check that both phones show the right time.`
     if (onChain) {
       results.buyer =
-        payload.buyer === onChain.buyer ? null : 'It names a different wallet from the buyer of this trade.'
+        payload.buyer === onChain.buyer ? null : 'This code is from another wallet. Ask the buyer to switch wallets.'
       results.signature = signedBy(payload, onChain.buyer)
         ? null
-        : 'The signature doesn’t match. The code was altered, or another wallet signed it.'
+        : 'The buyer’s wallet didn’t confirm this code. Ask for a new one.'
     }
   }
 

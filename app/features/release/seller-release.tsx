@@ -17,7 +17,6 @@ import { useNow } from '@/utils/use-now'
 import { CashAmount } from './cash-amount'
 import { CheckList } from './check-list'
 import { secondsLeft, verifyRelease } from './release-qr'
-import { formatError } from '@/utils/format-error'
 
 const nowSecs = () => Math.floor(Date.now() / 1000)
 
@@ -47,7 +46,9 @@ export function SellerRelease({
       const onChain = await fetchTrade(connection, trade.address)
       const verdict = verifyRelease(text, { trade: trade.address, onChain, now: nowSecs() })
       if (!onChain || !verdict.ok)
-        throw new Error(verdict.checks.find((check) => check.problem)?.problem ?? 'The code no longer checks out.')
+        throw new Error(
+          verdict.checks.find((check) => check.problem)?.problem ?? 'This code failed a check. Ask for a new one.',
+        )
       await send([await buildRelease(connection, onChain)])
     },
     onSettled: () => refresh(),
@@ -59,7 +60,7 @@ export function SellerRelease({
     ? verifyRelease(scanned.text, { trade: trade.address, onChain: scanned.onChain, now: at })
     : null
   const amount = tradeTokens(trade)
-  const title = amount === null ? 'Release the tokens' : `Release ${tokens(amount)} ${TEST_TOKEN_SYMBOL}`
+  const title = amount === null ? 'Send the coins to the buyer' : `Send ${tokens(amount)} ${TEST_TOKEN_SYMBOL}`
 
   function close() {
     scan.reset()
@@ -72,15 +73,15 @@ export function SellerRelease({
 
   return (
     <>
-      <Button icon="scan" onPress={rescan} title="Scan to release" variant={variant} />
+      <Button icon="scan" onPress={rescan} title="Scan buyer code" variant={variant} />
       <QrScanner
-        deniedHint="Allow the camera to scan the buyer’s release code."
+        deniedHint="Allow the camera to scan the buyer’s code."
         onClose={() => setScanning(false)}
         onScanned={(text) => {
           setScanning(false)
           scan.mutate(text)
         }}
-        title="Scan the buyer’s release code"
+        title="Scan the buyer’s code"
         visible={scanning}
       />
       <FullScreen
@@ -96,8 +97,8 @@ export function SellerRelease({
             />
             <T center color="ink-muted" v="body-sm">
               {verdict?.ok && verdict.payload
-                ? `Release within ${clock(secondsLeft(verdict.payload, at))}. It can’t be undone.`
-                : 'Release unlocks only when every check passes.'}
+                ? `Send the coins within ${clock(secondsLeft(verdict.payload, at))}. It can’t be undone.`
+                : 'If any check fails, ask the buyer for a new code.'}
             </T>
             <Button
               disabled={release.isPending}
@@ -113,34 +114,39 @@ export function SellerRelease({
         onClose={() => {
           if (!release.isPending) close()
         }}
-        title="Release check"
+        title="Check buyer code"
         visible={!scanning && !scan.isIdle}
       >
-        {scan.isPending ? <Loading label="Checking the code against devnet…" /> : null}
+        {scan.isPending ? <Loading label="Checking the code…" /> : null}
         {scan.isError ? (
           <Problem
-            message={`Couldn’t read the trade from devnet. ${formatError(scan.error)}`}
+            error={scan.error}
+            message="Couldn’t check the trade. Check your connection and retry."
             onRetry={() => scan.mutate(scan.variables)}
           />
         ) : null}
         {verdict ? (
           <View accessibilityLiveRegion="polite">
             <Note icon={verdict.ok ? 'check' : 'alert'} tone={verdict.ok ? 'brand' : 'alarm'}>
-              {verdict.ok ? 'The code checks out.' : 'Don’t release. This code failed a check.'}
+              {verdict.ok ? 'The code checks out.' : 'This code failed a check. Ask for a new one.'}
             </Note>
           </View>
         ) : null}
         {verdict ? <CheckList checks={verdict.checks} /> : null}
-        {alarming ? (
-          <Note tone="alarm">The watchdog raised an alarm on this trade. Check it before you release.</Note>
-        ) : null}
+        {alarming ? <Note tone="alarm">There’s an alarm on this trade. Check it before you send coins.</Note> : null}
         {terms?.pending ? (
           <Note icon="refresh" tone="caution">
-            A new price is waiting to be accepted. The amount below is still the agreed one.
+            A new price is waiting. Use the amount below until both people confirm.
           </Note>
         ) : null}
-        {verdict?.ok ? <CashAmount label="Count this cash before you release" terms={terms} trade={trade} /> : null}
-        {release.error ? <Note tone="alarm">{formatError(release.error)}</Note> : null}
+        {verdict?.ok ? <CashAmount label="Count this cash before you send coins" terms={terms} trade={trade} /> : null}
+        {release.error ? (
+          <Problem
+            error={release.error}
+            message="Couldn’t send the coins. Check the trade before trying again."
+            onRetry={scanned && verdict?.ok ? () => release.mutate({ text: scanned.text, at: nowSecs() }) : rescan}
+          />
+        ) : null}
       </FullScreen>
     </>
   )

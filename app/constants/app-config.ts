@@ -7,7 +7,7 @@ export class AppConfig {
   static networks: SolanaCluster[] = [
     {
       id: 'solana:devnet',
-      label: 'Devnet',
+      label: 'Practice',
       url: process.env.EXPO_PUBLIC_RPC_URL || clusterApiUrl('devnet'),
     },
   ]

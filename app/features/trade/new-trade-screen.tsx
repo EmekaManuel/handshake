@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, Switch, View } from 'react-native'
 import { QrScanner } from '@/components/qr-scanner'
 import { Button } from '@/components/ds/button'
-import { Card, Note } from '@/components/ds/card'
+import { Card, Problem } from '@/components/ds/card'
 import { Choices } from '@/components/ds/choice'
 import { Screen } from '@/components/ds/screen'
 import { T } from '@/components/ds/text'
@@ -27,7 +27,6 @@ import { MINT_RE } from '@/utils/api'
 import { short } from '@/utils/format'
 import { SKR_MINT, USDT_MINT } from '@/utils/mints'
 import { parseWalletAddress } from '@/utils/solana-address'
-import { formatError } from '@/utils/format-error'
 
 // Demo shortcuts: a real mainnet look-alike (symbol USDT, wrong mint) and a young, unlisted long-tail token.
 const FAKE_USDT = 'HBiHPHC6JFCE3cfCrERiFnJUVTzGErhZm9RmsTtzDJUb'
@@ -73,19 +72,19 @@ export function NewTradeScreen() {
   const blocked = lockBlocker()
 
   function lockBlocker(): string | null {
-    if (!validMint) return 'Choose a token'
-    if (units === null) return 'Enter an amount'
-    if (verify.isPending) return 'Checking the token…'
-    if (!status) return 'Could not check the token'
-    if (status === 'IMPOSTER') return 'Blocked: this is not the real coin'
-    if (status === 'UNLISTED' && !understood) return 'Tick "I understand" to continue'
+    if (!validMint) return 'Choose a coin'
+    if (units === null) return 'Enter an amount above zero'
+    if (verify.isPending) return 'Checking the coin…'
+    if (!status) return 'Couldn’t verify this coin. Retry or choose another.'
+    if (status === 'IMPOSTER') return 'This coin is fake. Ask for the real one.'
+    if (status === 'UNLISTED' && !understood) return 'Tick “I understand” if you know this coin well.'
     if (quote.isPending) return 'Getting the naira rate…'
-    if (!quote.data) return 'No naira rate, so there is nothing to agree on'
-    if (risk.isPending) return 'Scoring the risk…'
-    if (!risk.data) return 'No risk score, so the deal cannot be watched'
+    if (!quote.data) return 'No naira rate. Retry or choose another coin.'
+    if (risk.isPending) return 'Checking the coin’s risk…'
+    if (!risk.data) return 'Couldn’t check the risk. Retry or choose another coin.'
     if (!seller) return 'Connect your wallet'
     if (!buyer) return 'Add the buyer’s wallet address'
-    if (buyer === seller) return 'The buyer must be a different wallet from yours'
+    if (buyer === seller) return 'Use the buyer’s wallet address instead of your own'
     return null
   }
 
@@ -128,8 +127,7 @@ export function NewTradeScreen() {
 
   const symbol = verify.data?.tokenSymbol ?? verify.data?.symbol?.toUpperCase() ?? 'token'
   const expiry = EXPIRIES.find((e) => e.value === expirySecs)!.words
-  const lockTitle =
-    units === null ? 'Lock tokens in escrow' : `Lock ${amountText.trim()} ${TEST_TOKEN_SYMBOL} in escrow`
+  const lockTitle = units === null ? 'Lock coins safely' : `Lock ${amountText.trim()} ${TEST_TOKEN_SYMBOL} safely`
 
   return (
     <>
@@ -145,7 +143,7 @@ export function NewTradeScreen() {
                 title={lockTitle}
               />
               <T center color={status === 'IMPOSTER' ? 'alarm-ink' : 'ink-muted'} v="body-sm">
-                {blocked ?? `Returns to you after ${expiry} if not released.`}
+                {blocked ?? `After ${expiry}, you can take back coins that still haven’t been sent.`}
               </T>
             </>
           ) : (
@@ -155,13 +153,13 @@ export function NewTradeScreen() {
         title="New trade"
       >
         <View style={{ gap: space[2] }}>
-          <T v="label">Token CoinGecko checks and prices</T>
+          <T v="label">Coin to check</T>
           <Choices
             onChange={setSource}
             options={[
               { value: 'usdt', label: 'USDT' },
               { value: 'skr', label: 'SKR' },
-              { value: 'custom', label: 'Paste a mint' },
+              { value: 'custom', label: 'Paste a coin address' },
             ]}
             value={source}
           />
@@ -169,29 +167,30 @@ export function NewTradeScreen() {
         {source === 'custom' ? (
           <View style={{ gap: space[2] }}>
             <TextField
-              error={pasted.length > 0 && !validMint ? 'Paste a full Solana address (32–44 characters).' : undefined}
-              label="Mainnet mint address"
+              error={
+                pasted.length > 0 && !validMint
+                  ? 'Copy the full coin address from CoinGecko and paste it here.'
+                  : undefined
+              }
+              label="Coin address"
               mono
               onChangeText={setPasted}
-              placeholder="Paste a mint"
+              placeholder="Paste a coin address"
+              shortenAddress={!!validMint}
               value={pasted}
             />
             <View style={{ alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
               <T color="ink-muted" v="body-sm">
-                Demo:
+                Examples
               </T>
               <Demo label="Fake USDT" onPress={() => setPasted(FAKE_USDT)} />
-              <Demo label="Unlisted token" onPress={() => setPasted(LONG_TAIL)} />
+              <Demo label="Unlisted coin" onPress={() => setPasted(LONG_TAIL)} />
             </View>
           </View>
         ) : null}
         <TextField
           error={amountText.length > 0 && units === null ? 'Enter an amount above zero.' : undefined}
-          helper={
-            mint === SKR_MINT
-              ? `CoinGecko checks and prices mainnet SKR. This devnet trade locks test ${TEST_TOKEN_SYMBOL}. Trading SKR itself requires mainnet.`
-              : `Devnet demo: the escrow locks test ${TEST_TOKEN_SYMBOL}. CoinGecko checks and prices the mainnet token above.`
-          }
+          helper="You lock practice money. CoinGecko prices the coin you picked."
           inputMode="decimal"
           label="You sell"
           onChangeText={setAmountText}
@@ -219,7 +218,7 @@ export function NewTradeScreen() {
                 value={understood}
               />
               <T style={{ flex: 1 }} v="body-sm">
-                I understand CoinGecko doesn’t list this token and I’m trading at my own risk.
+                I understand. I know this coin and want to continue.
               </T>
             </View>
           </Card>
@@ -228,16 +227,17 @@ export function NewTradeScreen() {
         <TextField
           error={
             buyerText.length > 0 && !buyer
-              ? 'Paste a full Solana address (32–44 characters).'
+              ? 'Ask the buyer for their wallet address or scan their code.'
               : buyer && buyer === seller
-                ? 'The buyer must be a different wallet from yours.'
+                ? 'Use the buyer’s wallet address instead of your own.'
                 : undefined
           }
-          helper={seller ? `You are selling from ${short(seller)}.` : undefined}
+          helper={seller ? `You’re selling from ${short(seller)}.` : undefined}
           label="Buyer’s wallet address"
           mono
           onChangeText={setBuyerText}
           placeholder="Paste or scan"
+          shortenAddress={!!buyer}
           value={buyerText}
         />
         <Button
@@ -248,18 +248,20 @@ export function NewTradeScreen() {
           variant="secondary"
         />
         <View style={{ gap: space[2] }}>
-          <T v="label">Expires after</T>
+          <T v="label">Take coins back after</T>
           <Choices onChange={setExpirySecs} options={EXPIRIES} value={expirySecs} />
         </View>
 
         {buyer && buyer !== seller ? <TrustCard address={buyer} role="Buyer" /> : null}
 
-        {lock.error ? <Note tone="alarm">{formatError(lock.error)}</Note> : null}
+        {lock.error ? (
+          <Problem error={lock.error} onRetry={sentTrade || blocked ? undefined : () => lock.mutate()} />
+        ) : null}
         {lock.error && sentTrade ? (
           <Button
             onPress={() => router.replace({ pathname: '/trade/[pda]', params: { pda: sentTrade } })}
             size="md"
-            title="Check that trade"
+            title="Check trade"
             variant="secondary"
           />
         ) : null}
@@ -270,7 +272,7 @@ export function NewTradeScreen() {
           setBuyerText(parseWalletAddress(data) ?? data)
           setScanning(false)
         }}
-        title="Scan the buyer’s address code"
+        title="Scan the buyer’s wallet code"
         visible={scanning}
       />
     </>
