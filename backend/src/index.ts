@@ -5,6 +5,7 @@ import { createCoinGecko } from './coingecko.js'
 import { createPracticeChain, createTradeReader, type PracticeChain } from './escrow.js'
 import { createExpoPush } from './expo-push.js'
 import { createSolanaFaucet, type Faucet } from './faucet.js'
+import { createBlinkChain } from './blink-chain.js'
 import { createSeekerCheck } from './seeker.js'
 import { createD1Query, createWatchStore } from './watch-store.js'
 
@@ -57,6 +58,7 @@ function backgroundWatchFromEnv(): BackgroundWatch | undefined {
 const app: Hono = apiKey
   ? createApp(createCoinGecko({ apiKey }), {
       faucet: faucetFromEnv(), practice: practiceFromEnv(), backgroundWatch: backgroundWatchFromEnv(),
+      blink: { chain: createBlinkChain(env.SOLANA_RPC_URL, env.PROGRAM_ID), testMint: env.TEST_MINT },
       seeker: createSeekerCheck(env.MAINNET_RPC_URL || 'https://api.mainnet-beta.solana.com'),
       widgetTradeReader: (address) => createTradeReader(env.SOLANA_RPC_URL, env.PROGRAM_ID)(address),
     })

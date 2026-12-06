@@ -6,6 +6,8 @@ import { CgError } from './coingecko.js'
 import { REFERENCE_COIN_ID, SKR_COIN_ID, SKR_MINT, STABLE_MINTS, USDT_MINT } from './constants.js'
 import type { ChainTrade, PracticeChain } from './escrow.js'
 import { FAUCET_HUSDT, FAUCET_SOL, type Faucet } from './faucet.js'
+import { createBlink, type BlinkDeps } from './blink.js'
+import { HttpError } from './http-error.js'
 import { createLimiter } from './limiter.js'
 import { checkPracticeRelease, lockPracticeTrade, openPracticeTrade, sweepExpired } from './practice.js'
 import { computeQuote } from './quote.js'
@@ -23,15 +25,6 @@ import { createWidgetMarket, widgetTrade } from './widget.js'
 
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 
-class HttpError extends Error {
-  constructor(
-    public readonly status: 400 | 404 | 409 | 429 | 502 | 503 | 504,
-    public readonly code: string,
-    message: string,
-  ) {
-    super(message)
-  }
-}
 
 function requireMint(value: string | undefined): string {
   if (!value || !MINT_RE.test(value)) throw new HttpError(400, 'BAD_REF', 'ref must be a Solana mint address')
@@ -47,6 +40,8 @@ export interface AppDeps {
   widgetTradeReader?: (address: string) => Promise<ChainTrade | null>
   /** Absent when no mainnet RPC is configured. */
   seeker?: SeekerCheck
+  /** Absent when the escrow RPC is not configured. */
+  blink?: BlinkDeps
   now?: () => number
 }
 
@@ -63,6 +58,8 @@ export function createApp(cg: CoinGecko, deps: AppDeps = {}): Hono {
   const releaseLimit = createLimiter({ perKeyWindowMs: 10_000, totalMax: 80, totalWindowMs: HOUR_MS, now: deps.now })
   const nowSecs = () => Math.floor((deps.now?.() ?? Date.now()) / 1000)
   const widgetMarket = createWidgetMarket(cg, deps.now ?? Date.now)
+
+  if (deps.blink) createBlink(cg, deps.blink).register(app)
 
   app.get('/api/health', (c) => c.json({ ok: true, source: 'CoinGecko' }))
 
@@ -266,6 +263,8 @@ export function createApp(cg: CoinGecko, deps: AppDeps = {}): Hono {
 
   // JSON errors only. Never a stack trace, never the upstream body.
   app.onError((err, c) => {
+    // Blink clients read a plain { message } (the Actions spec's ActionError).
+    if (err instanceof HttpError && c.req.path.startsWith('/api/actions/')) return c.json({ message: err.message }, err.status)
     if (err instanceof HttpError) return c.json({ error: { code: err.code, message: err.message } }, err.status)
     if (err instanceof CgError) {
       const status = err.status === 503 || err.status === 504 ? err.status : 502

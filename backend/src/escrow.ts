@@ -42,7 +42,7 @@ type Account = { name: string; signer?: boolean; writable?: boolean; address?: s
 /** One program instruction, with accounts in the IDL's order and with the IDL's signer and writable flags. */
 export function instruction(
   programId: PublicKey,
-  name: 'lock' | 'release' | 'reclaim',
+  name: 'lock' | 'release' | 'reclaim' | 'cancel',
   keys: Record<string, PublicKey>,
   args: Buffer = Buffer.alloc(0),
 ): TransactionInstruction {

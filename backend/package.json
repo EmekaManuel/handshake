@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
+    "@resvg/resvg-js": "^2.6.2",
     "@solana-mobile/skr-genesis-token": "^1.0.1",
     "@solana/kit": "^8.6.0",
     "@solana/spl-token": "^0.4.15",

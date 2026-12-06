@@ -34,7 +34,7 @@ import { AccountSwitcher } from '@/features/wallet/account-switcher'
 import { useAlarmHistory } from '@/features/watchdog/use-watchdog'
 import { AlarmHistory, WatchdogPanel } from '@/features/watchdog/watchdog-panel'
 import { space } from '@/theme'
-import { VerifyResult, apiGet } from '@/utils/api'
+import { API_URL, VerifyResult, apiGet } from '@/utils/api'
 import { clock, nairaRate, nairaTotal, short, timeOfDay, tokens } from '@/utils/format'
 import { useNow } from '@/utils/use-now'
 
@@ -52,8 +52,12 @@ const statusLooks: Record<Status, { label: string; tone: Tone; note: string }> =
   reclaimed: { label: 'Coins returned', tone: 'neutral', note: 'The seller took the coins back when time ran out.' },
 }
 
+/**
+ * The link the seller shares. It opens a preview page in any browser or chat app, shows as a Blink where those
+ * are supported, and has an "Open in Handshake" button. Without a backend address it falls back to the app link.
+ */
 export function tradeLink(address: string) {
-  return `handshake://trade/${address}`
+  return API_URL ? `${API_URL}/api/actions/trade/${address}` : `handshake://trade/${address}`
 }
 
 export function TradeRoomScreen({
@@ -408,10 +412,10 @@ function Invite({ trade, initiallyOpen }: { trade: Trade; initiallyOpen: boolean
           <QrCode value={link} />
           <AddressChip address={trade.address} label="Trade code" />
           <T color="ink-muted" v="body-sm">
-            Send the link or show this code to the buyer.
+            Send the link, or let the buyer scan this code. They see the amount and status before installing anything.
           </T>
           <Button
-            onPress={() => void Share.share({ message: link })}
+            onPress={() => void Share.share({ message: `I locked coins for you in Handshake. Check the trade before we meet: ${link}` })}
             size="md"
             title="Share invite link"
             variant="secondary"
