@@ -314,7 +314,8 @@ Built with `assembleRelease` for arm64-v8a, armeabi-v7a and x86_64 (about 130 MB
 
 | Check | Result | Build |
 | --- | --- | --- |
-| Install, connect, faucet, practice, replay (`PRICE_MOVE`, `LIQUIDITY_PULLED`, sound, vibration, notification), release; balance 100 → 125 hUSDT | pass | after the network fix |
+| Install, connect, faucet, practice, replay (`PRICE_MOVE`, `LIQUIDITY_PULLED`), release; balance 100 → 125 hUSDT | pass | after the network fix |
+| Replay alarm: audio playing, repeating vibration, max-importance notification (checked with `dumpsys`) | pass | first release build |
 | Fresh install, connect, practice, replay, release | pass | one message-only change later |
 | Fresh install, connect, Sign In, sign test message, practice release (replay not replayed) | pass | final |
 | No wallet installed; connect declined; signature declined; offline home, practice and New trade | readable messages | first release build |
