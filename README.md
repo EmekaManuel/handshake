@@ -207,11 +207,11 @@ Funding the faucet and bot takes about 4.2 devnet SOL on top of the deployment. 
 **Hosting and testing**
 - Faucet and practice rate limits are held in memory, so they are per server instance.
 - Tested on an Android emulator with Fake Wallet only. Release by camera scan has not been tested between two physical phones.
-- The home-screen widget was checked on one emulator launcher only (both sizes, rate and "Locked, watching"). Dark mode and resizing have not been checked on a device.
+- The home-screen widget was checked on one emulator launcher only: both sizes, light and dark, resizing, "No open trade" and "Locked, watching". Its orange Alarm state has not been seen, because only a real live alarm shows it (test and replay alarms do not change the widget). Nothing was checked on a physical phone.
 - "Seeker verified" reads the Seeker Genesis Token on Solana mainnet with Solana Mobile's official package. It was checked against one known holder and one non-holder through the live API, not on a Seeker phone. It shows which kind of phone a wallet is, not that the person is trustworthy.
 - SKR can be priced, checked and watched like any token, but the escrow still locks the devnet test token, so no real SKR changes hands.
 - SOL trades lock devnet wrapped SOL. A lock was run on an emulator; release, cancel and reclaim of a SOL trade have not been run on a device yet. By design, on release or cancel the receiver gets wrapped SOL (Home shows a "Turn into SOL" card), and reclaim turns it back in the same transaction.
-- The trade link preview was checked in a chat app and the Blink routes against the live API. Signing **Cancel** from a wallet through a Blink client, and how a Blink site such as dial.to shows the link, have not been tested. A Blink client may also need the domain registered with it before it shows the card.
+- The trade link preview was checked in a chat app and the Blink routes against the live API. The link opened as a Blink on dial.to. Signing **Cancel** from a wallet through a Blink client has not been tested. A Blink client may also need the domain registered with it before it shows the card.
 - The coin select reads the seller's mainnet holdings, because a devnet wallet holds only practice coins. Coins CoinGecko cannot price are not listed; paste their address instead.
 
 ## dApp Store preparation
