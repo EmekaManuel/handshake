@@ -155,7 +155,7 @@ function Alarm({ alarm }: { alarm: ActiveAlarm }) {
         </>
       }
       facts={facts}
-      kicker={`Watchdog alarm · ${latest ? timeOfDay(latest).slice(0, 5) : 'now'}`}
+      kicker={`${alarm.demo ? 'Replay test' : 'Watchdog alarm'} · ${latest ? timeOfDay(latest).slice(0, 5) : 'now'}`}
       messages={alarm.events.map((e) => e.message)}
       ringing={alarm.ringing}
       title={alarmTitle(alarm.events.map((e) => e.type))}

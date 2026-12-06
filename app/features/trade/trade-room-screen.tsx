@@ -16,6 +16,7 @@ import { Tone } from '@/components/ds/tone'
 import { TradeProgress } from '@/components/ds/trade-progress'
 import { VerifyBadge } from '@/components/verify-badge'
 import { AccountFeatureConnect } from '@/features/account/account-feature-connect'
+import { BackgroundWatch } from '@/features/alarm/background-watch'
 import { TEST_TOKEN_SYMBOL } from '@/features/escrow/config'
 import { Outcome, Trade, buildCancel, buildReclaim } from '@/features/escrow/escrow-client'
 import { nextStep } from '@/features/escrow/requote'
@@ -155,6 +156,13 @@ export function TradeRoomScreen({
       ) : null}
       {trade.data && terms.data?.pending ? <Offer terms={terms.data} trade={trade.data} /> : null}
       {details && !practice ? <WatchdogPanel locked={status === 'locked'} terms={terms.data} trade={address} /> : null}
+      <BackgroundWatch
+        closed={trade.data === null && !!outcome.data}
+        role={party}
+        terms={terms.data}
+        trade={address}
+        watching={focused && status === 'locked'}
+      />
       <AlarmHistory trade={address} />
       {details && party ? (
         <TrustCard

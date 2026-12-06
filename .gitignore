@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 *-keypair.json
+app/google-services.json
 
 node_modules/
 dist/

@@ -16,7 +16,7 @@ import { setupAlarmChannel } from './notifications'
 const ASKED = 'handshake:notifications-asked'
 const KEY = ['alarm-permission']
 
-function useAlarmPermission() {
+export function useAlarmPermission() {
   const client = useQueryClient()
   const appActive = useAppActive()
   const query = useQuery({

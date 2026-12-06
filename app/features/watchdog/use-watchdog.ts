@@ -15,7 +15,7 @@ export const WATCH_EVERY_MS = 30_000
  * The baseline to compare against. The seller's phone saved one at lock. Any other phone takes its own
  * the first time it opens the locked trade, and keeps it.
  */
-function useBaseline(trade: string, terms: TradeTerms | undefined, locked: boolean) {
+export function useBaseline(trade: string, terms: TradeTerms | undefined, locked: boolean) {
   return useQuery({
     queryKey: ['baseline', trade],
     queryFn: async (): Promise<TradeRecord> => {
