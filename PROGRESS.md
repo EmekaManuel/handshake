@@ -345,6 +345,16 @@ Against the live API, verify, quote, risk, watch and the wallet card gave the sa
 
 gitleaks is not installed, so the scan was a script over `git cat-file --batch-all-objects`. Fake Wallet was already on the emulator; its install command was not rerun.
 
+## Welcome and home redesign (6 Dec 2026) — DONE, not yet released
+
+- **Welcome** (`design 2/`, before a wallet connects): a brand-green hero with the mark and three chips, the headline, three steps, Connect wallet and Check a token first. On a cold start with no wallet the splash ground shrinks into the hero and the mark grows into its mark.
+- **Home** (`design/`): wallet pill opening a sheet (address, accounts, disconnect, wallet tools), balance with Get test funds and Receive tiles, snackbar for the faucet, pull to refresh, trade list with an empty state, "Try it risk-free" rows.
+- Differs from the design: the fair-rate chip shows a number only when CoinGecko has answered, and then the screen carries the credit. The art stays 390 dp wide on wider screens. Home does not collapse "Try it risk-free" after a real trade: the brief wants both buttons there.
+
+Checked on a release build on the emulator (Fake Wallet): fresh install, splash into hero, connect, faucet snackbar, Receive sheet, disconnect, sign test message from the wallet sheet, a practice lock shown on home, the replay screen, dark mode for welcome and home; app type check, lint and 27 tests. Not rerun on this build: practice release, a real two-wallet trade, a screen shorter than 700 dp, reduced motion.
+
+**The v1.0.0 release and the public repository still have the old screens.** Next: sign and publish a new APK, then push.
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home

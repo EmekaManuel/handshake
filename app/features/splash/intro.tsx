@@ -1,5 +1,6 @@
 // The cold-start animation (design/components/SplashScreen): the two squares of the mark pull apart,
-// snap together, the wordmark rises, and the mark flies into the app bar as Home is revealed.
+// snap together, the wordmark rises, and the mark flies into the app bar as Home is revealed. With no
+// wallet there is a welcome hero instead: the ground shrinks into it and the mark grows into its mark.
 import * as Haptics from 'expo-haptics'
 import * as SplashScreen from 'expo-splash-screen'
 import { useEffect, useRef, useState } from 'react'
@@ -16,6 +17,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import Svg, { Rect } from 'react-native-svg'
+import { HeroOpen } from '@/features/splash/hero-mark'
 import { T } from '@/components/ds/text'
 import { fonts, useTheme } from '@/theme'
 import { ViewRef, splash, useSplashPlaying } from './splash-state'
@@ -24,6 +26,7 @@ const SIZE = 72
 const UNIT = SIZE / 24
 const FLY_AT = 1200
 const FLY_MS = 350
+const HERO_RADIUS = 28
 
 export function Intro({ skip }: { skip: boolean }) {
   const playing = useSplashPlaying()
@@ -51,6 +54,9 @@ function Animation() {
   const dy = useSharedValue(0)
   const shrink = useSharedValue(1)
   const flies = useSharedValue(false)
+  const intoHero = useSharedValue(false)
+  // How far the ground's bottom edge travels up to become the hero.
+  const lift = useSharedValue(0)
 
   useEffect(() => {
     if (!started) return
@@ -75,7 +81,8 @@ function Animation() {
       word.set(withDelay(700, withTiming(1, { duration: 300, easing: Easing.out(Easing.cubic) })))
       at(520, () => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light))
       at(FLY_AT, () => {
-        const target = splash.target()
+        const hero = splash.hero()
+        const target = hero?.mark ?? splash.target()
         const go = () => {
           fly.set(withTiming(1, { duration: FLY_MS, easing: Easing.inOut(Easing.cubic) }))
         }
@@ -83,23 +90,38 @@ function Animation() {
         if (!target || !root.current) return go()
         root.current.measureInWindow((rx, ry, rw, rh) =>
           target.measureInWindow((x, y, width, height) => {
-            if (width > 0) {
-              dx.set(x + width / 2 - (rx + rw / 2))
-              dy.set(y + height / 2 - (ry + rh / 2))
-              shrink.set(width / SIZE)
-              flies.set(true)
-            }
-            go()
+            if (width <= 0) return go()
+            dx.set(x + width / 2 - (rx + rw / 2))
+            dy.set(y + height / 2 - (ry + rh / 2))
+            shrink.set(width / SIZE)
+            flies.set(true)
+            if (!hero) return go()
+            hero.ground.measureInWindow((_x, top, _w, tall) => {
+              if (tall > 0) {
+                lift.set(Math.max(0, ry + rh - (top + tall)))
+                intoHero.set(true)
+              }
+              go()
+            })
           }),
         )
       })
       at(FLY_AT + FLY_MS + 50, splash.finish)
     }
     return () => timers.forEach(clearTimeout)
-  }, [started, still, apart, ring, word, fly, fade, dx, dy, shrink, flies])
+  }, [started, still, apart, ring, word, fly, fade, dx, dy, shrink, flies, intoHero, lift])
 
   const whole = useAnimatedStyle(() => ({ opacity: 1 - fade.value }))
-  const ground = useAnimatedStyle(() => ({ opacity: 1 - fly.value }))
+  const ground = useAnimatedStyle(() =>
+    intoHero.value
+      ? {
+          borderBottomLeftRadius: HERO_RADIUS * fly.value,
+          borderBottomRightRadius: HERO_RADIUS * fly.value,
+          bottom: lift.value * fly.value,
+          opacity: 1,
+        }
+      : { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, bottom: 0, opacity: 1 - fly.value },
+  )
   const mark = useAnimatedStyle(() => ({
     opacity: flies.value ? 1 : 1 - fly.value,
     transform: [
@@ -122,7 +144,11 @@ function Animation() {
       { scale: 1 - 0.12 * apart.value },
     ],
   }))
-  const landed = useAnimatedStyle(() => ({ opacity: flies.value ? fly.value : 0 }))
+  // Into the app bar the mark takes the theme's colours; into the hero it keeps its own.
+  const landed = useAnimatedStyle(() => ({ opacity: flies.value && !intoHero.value ? fly.value : 0 }))
+  // The hero's open square has a finer outline, so one fades into the other.
+  const thick = useAnimatedStyle(() => ({ opacity: intoHero.value ? 1 - fly.value : 1 }))
+  const thin = useAnimatedStyle(() => ({ opacity: intoHero.value ? fly.value : 0 }))
   const lock = useAnimatedStyle(() => ({
     opacity: ring.value === 0 ? 0 : ring.value < 0.1 ? ring.value * 8 : 0.8 * (1 - (ring.value - 0.1) / 0.9),
     transform: [{ scale: 0.6 + 1.1 * ring.value }],
@@ -141,7 +167,7 @@ function Animation() {
       style={[StyleSheet.absoluteFill, { zIndex: 10 }, whole]}
     >
       <View collapsable={false} ref={root} style={styles.centre}>
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.brand }, ground]} />
+        <Animated.View style={[styles.ground, { backgroundColor: c.brand }, ground]} />
         <Animated.View style={[styles.wordmark, name]}>
           <T
             center
@@ -159,7 +185,12 @@ function Animation() {
             </Animated.View>
           </Animated.View>
           <Animated.View style={[styles.layer, { transformOrigin: `${15.25 * UNIT}px ${9.75 * UNIT}px` }, open]}>
-            <Open color={c['on-brand']} />
+            <Animated.View style={[styles.layer, thick]}>
+              <Open color={c['on-brand']} />
+            </Animated.View>
+            <Animated.View style={[styles.layer, thin]}>
+              <HeroOpen color={c['on-brand']} size={SIZE} />
+            </Animated.View>
             <Animated.View style={[styles.layer, landed]}>
               <Open color={c.ink} />
             </Animated.View>
@@ -199,6 +230,7 @@ const Open = ({ color }: { color: string }) => (
 
 const styles = StyleSheet.create({
   centre: { alignItems: 'center', flex: 1, justifyContent: 'center' },
+  ground: { left: 0, position: 'absolute', right: 0, top: 0 },
   layer: { height: SIZE, left: 0, position: 'absolute', top: 0, width: SIZE },
   wordmark: { left: 0, marginTop: 56, position: 'absolute', right: 0, top: '50%' },
 })

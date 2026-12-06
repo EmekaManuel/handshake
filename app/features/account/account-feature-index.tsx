@@ -6,9 +6,8 @@ import { T } from '@/components/ds/text'
 import { AccountFeatureSignMessage } from '@/features/account/account-feature-sign-message'
 import { AccountFeatureSignTransaction } from '@/features/account/account-feature-sign-transaction'
 import { AccountFeatureSignIn } from '@/features/account/account-feature-sign-in'
-import { AccountFeatureDisconnect } from '@/features/account/account-feature-disconnect'
 
-/** The template's wallet checks, folded away: sign in, sign a message, send a transaction, disconnect. */
+/** The template's wallet checks, folded away: sign in, sign a message, send a transaction. */
 export function AccountFeatureIndex() {
   const { account } = useMobileWallet()
   const [open, setOpen] = useState(false)
@@ -22,7 +21,6 @@ export function AccountFeatureIndex() {
           <AccountFeatureSignIn address={account.address} />
           <AccountFeatureSignMessage address={account.address} />
           <AccountFeatureSignTransaction address={account.address} />
-          <AccountFeatureDisconnect />
         </>
       ) : null}
       <Button

@@ -13,8 +13,25 @@ export function setSplashTarget(view: ViewRef | null) {
   if (view) target = view
 }
 
+export interface HeroViews {
+  ground: ViewRef
+  mark: ViewRef
+}
+
+let heroGround: ViewRef | null = null
+let heroMark: ViewRef | null = null
+
+/** The welcome screen's hero. While it is mounted the splash grows into it instead of flying to the app bar. */
+export const setHeroGround = (view: ViewRef | null) => {
+  heroGround = view
+}
+export const setHeroMark = (view: ViewRef | null) => {
+  heroMark = view
+}
+
 export const splash = {
   target: () => target,
+  hero: (): HeroViews | null => (heroGround && heroMark ? { ground: heroGround, mark: heroMark } : null),
   finish: () => {
     if (!playing) return
     playing = false

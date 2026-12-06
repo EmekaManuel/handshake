@@ -6,8 +6,8 @@ import { T } from '@/components/ds/text'
 import { radius, space, useTheme } from '@/theme'
 import { short } from '@/utils/format'
 
-/** Any wallet or mint: shortened to 4…4, with copy. */
-export function AddressChip({ address, label }: { address: string; label?: string }) {
+/** Any wallet or mint: shortened to 4…4, with copy. `full` shows every character, for your own wallet. */
+export function AddressChip({ address, label, full }: { address: string; label?: string; full?: boolean }) {
   const { c } = useTheme()
   const [copied, setCopied] = useState(false)
   useEffect(() => {
@@ -22,8 +22,8 @@ export function AddressChip({ address, label }: { address: string; label?: strin
           {label}
         </T>
       ) : null}
-      <T accessibilityLabel={address} v="mono">
-        {short(address)}
+      <T accessibilityLabel={address} selectable={full} style={full ? { flex: 1 } : undefined} v="mono">
+        {full ? address : short(address)}
       </T>
       <Pressable
         accessibilityLabel={copied ? 'Copied' : `Copy ${label ?? 'address'}`}

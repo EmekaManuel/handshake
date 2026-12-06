@@ -1,59 +1,68 @@
+import { PublicKey } from '@solana/web3.js'
 import { useMobileWallet } from '@wallet-ui/react-native-web3js'
 import { useRouter } from 'expo-router'
-import { Badge } from '@/components/ds/badge'
+import { useState } from 'react'
+import { RefreshControl } from 'react-native'
 import { Button } from '@/components/ds/button'
-import { Card } from '@/components/ds/card'
 import { Screen } from '@/components/ds/screen'
-import { T } from '@/components/ds/text'
-import { AccountFeatureConnect } from '@/features/account/account-feature-connect'
-import { AccountFeatureIndex } from '@/features/account/account-feature-index'
+import { Snackbar } from '@/components/ds/snackbar'
 import { NotificationsOff } from '@/features/alarm/permission'
+import { useRefreshChain } from '@/features/escrow/use-trades'
+import { TryIt } from '@/features/home/try-it'
+import { Welcome } from '@/features/home/welcome'
 import { TradeList } from '@/features/trade/trade-list'
-import { WalletCard } from '@/features/wallet/wallet-card'
+import { Balance, useFaucet } from '@/features/wallet/balance'
+import { WalletPill } from '@/features/wallet/wallet-pill'
+import { useTheme } from '@/theme'
+import { formatError } from '@/utils/format-error'
 
 export default function HomeScreen() {
-  const router = useRouter()
   const { account } = useMobileWallet()
-  const newTrade = () => router.push('/new-trade')
+  return account ? <Home address={account.address} key={account.address.toBase58()} /> : <Welcome />
+}
+
+function Home({ address }: { address: PublicKey }) {
+  const router = useRouter()
+  const { c } = useTheme()
+  const faucet = useFaucet()
+  const refresh = useRefreshChain()
+  const [pulling, setPulling] = useState(false)
+  const sent = faucet.data
   return (
     <Screen
-      actions={
-        account ? (
-          <Button icon="lock" onPress={newTrade} title="New trade" />
-        ) : (
-          <>
-            <AccountFeatureConnect />
-            <Button onPress={newTrade} size="md" title="Check a token first" variant="ghost" />
-          </>
-        )
+      actions={<Button icon="lock" onPress={() => router.push('/new-trade')} title="New trade" />}
+      overlay={
+        sent ? (
+          <Snackbar
+            message={`Sent ${sent.sol} SOL and ${sent.husdt} hUSDT${sent.confirmed ? '' : ', waiting for devnet'}`}
+            onDone={faucet.reset}
+          />
+        ) : faucet.error ? (
+          <Snackbar
+            failed
+            message={formatError(faucet.error)}
+            onDone={faucet.reset}
+            onRetry={() => faucet.mutate(address.toBase58())}
+          />
+        ) : null
       }
-      right={<Badge dot label="Devnet" tone="brand" />}
+      refreshControl={
+        <RefreshControl
+          colors={[c.brand]}
+          onRefresh={() => {
+            setPulling(true)
+            void refresh().finally(() => setPulling(false))
+          }}
+          progressBackgroundColor={c.surface}
+          refreshing={pulling}
+        />
+      }
+      right={<WalletPill address={address} />}
     >
       <NotificationsOff />
-      <Card>
-        <Button onPress={() => router.push('/practice')} size="md" title="Practice trade" variant="secondary" />
-        <Button onPress={() => router.push('/replay')} size="md" title="Replay a rug" variant="secondary" />
-      </Card>
-      {account ? (
-        <>
-          <TradeList owner={account.address} />
-          <WalletCard address={account.address} />
-        </>
-      ) : (
-        <Card>
-          <T accessibilityRole="header" v="title">
-            Trade face to face, with a watch on the deal
-          </T>
-          <T>
-            The seller’s tokens lock in escrow on Solana before you meet. While you travel, a watchdog checks the token
-            on CoinGecko and raises an alarm if something is wrong.
-          </T>
-          <T color="ink-muted" v="body-sm">
-            Connect a wallet to get devnet test funds and see your trades.
-          </T>
-        </Card>
-      )}
-      <AccountFeatureIndex />
+      <Balance address={address} faucet={faucet} />
+      <TradeList owner={address} />
+      <TryIt />
     </Screen>
   )
 }

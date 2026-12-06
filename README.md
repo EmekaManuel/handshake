@@ -31,9 +31,9 @@ You need an Android phone or emulator and a wallet that supports Mobile Wallet A
 6. Scroll down and tap **Play replay**. A recording of a real rug plays and the alarm fires. Tap **Back to replay**.
 7. Tap **Sign and release with bot** and approve in the wallet. The tokens arrive in your wallet.
 
-Then try the checks: **New trade** → **Paste a mint** → **Fake USDT**. The app says it is not the real USDT, names the real mint, and keeps **Lock** disabled.
+Then try the checks: **New trade** (before connecting, **Check a token first**) → **Paste a mint** → **Fake USDT**. The app says it is not the real USDT, names the real mint, and keeps **Lock** disabled.
 
-**A real trade between two wallets.** The seller opens **New trade** and pastes or scans the buyer's address (the buyer's home screen has **Show my address code to a seller**), then locks. The buyer sees the trade on their home screen and taps **Show release QR**; the seller taps **Scan to release**. If your wallet authorizes several accounts (Fake Wallet: "Authorize x3"), you can switch accounts on one device, but scanning a release code needs a second screen.
+**A real trade between two wallets.** The seller opens **New trade** and pastes or scans the buyer's address (the buyer taps **Receive** on their home screen to show it), then locks. The buyer sees the trade on their home screen and taps **Show release QR**; the seller taps **Scan to release**. If your wallet authorizes several accounts (Fake Wallet: "Authorize x3"), you can switch accounts on one device, but scanning a release code needs a second screen.
 
 ## How a trade works
 
