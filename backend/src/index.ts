@@ -5,6 +5,7 @@ import { createCoinGecko } from './coingecko.js'
 import { createPracticeChain, createTradeReader, type PracticeChain } from './escrow.js'
 import { createExpoPush } from './expo-push.js'
 import { createSolanaFaucet, type Faucet } from './faucet.js'
+import { createSeekerCheck } from './seeker.js'
 import { createD1Query, createWatchStore } from './watch-store.js'
 
 // Vercel (and other fetch-style runtimes) import this default export.
@@ -56,6 +57,7 @@ function backgroundWatchFromEnv(): BackgroundWatch | undefined {
 const app: Hono = apiKey
   ? createApp(createCoinGecko({ apiKey }), {
       faucet: faucetFromEnv(), practice: practiceFromEnv(), backgroundWatch: backgroundWatchFromEnv(),
+      seeker: createSeekerCheck(env.MAINNET_RPC_URL || 'https://api.mainnet-beta.solana.com'),
       widgetTradeReader: (address) => createTradeReader(env.SOLANA_RPC_URL, env.PROGRAM_ID)(address),
     })
   : new Hono().all('*', (c) => c.json({ error: { code: 'NOT_CONFIGURED', message: 'The server is missing its CoinGecko key' } }, 500))

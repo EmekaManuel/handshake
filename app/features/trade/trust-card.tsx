@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { View } from 'react-native'
 import { AddressChip } from '@/components/ds/address-chip'
 import { Attribution } from '@/components/ds/attribution'
+import { Badge } from '@/components/ds/badge'
 import { Avatar, Card, Loading, Note, Problem } from '@/components/ds/card'
 import { T } from '@/components/ds/text'
 import { ColorName, space, useTheme } from '@/theme'
@@ -15,6 +16,13 @@ export function TrustCard({ address, role }: { address: string; role: 'Buyer' | 
     queryFn: ({ signal }) => apiGet<WalletCard>(`/api/wallet?address=${address}`, signal),
     staleTime: 5 * 60_000,
     retry: 1,
+  })
+  // A Seeker Genesis Token is read from Solana mainnet. It shows which device the wallet belongs to, nothing about the person.
+  const seeker = useQuery({
+    queryKey: ['seeker', address],
+    queryFn: ({ signal }) => apiGet<{ seekerVerified: boolean | null }>(`/api/seeker?address=${address}`, signal),
+    staleTime: 10 * 60_000,
+    retry: 0,
   })
   if (!card.data) {
     if (card.isPending) return <Loading label={`Reading the ${role.toLowerCase()}’s trading history…`} />
@@ -39,6 +47,14 @@ export function TrustCard({ address, role }: { address: string; role: 'Buyer' | 
           </View>
         </View>
       </View>
+      {seeker.data?.seekerVerified ? (
+        <View style={{ alignItems: 'flex-start', gap: space[1] }}>
+          <Badge dot label="Seeker verified" />
+          <T color="ink-muted" v="caption">
+            Holds a Seeker Genesis Token. That says which phone it is, not that the person is trustworthy.
+          </T>
+        </View>
+      ) : null}
       {w.isNew ? (
         <Note tone="caution">New wallet: no trading history. Meet somewhere public and start small.</Note>
       ) : (

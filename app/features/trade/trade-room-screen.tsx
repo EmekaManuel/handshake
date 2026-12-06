@@ -20,6 +20,7 @@ import { BackgroundWatch } from '@/features/alarm/background-watch'
 import { TEST_TOKEN_SYMBOL } from '@/features/escrow/config'
 import { Outcome, Trade, buildCancel, buildReclaim } from '@/features/escrow/escrow-client'
 import { nextStep } from '@/features/escrow/requote'
+import { useFollowTrade } from '@/features/widget/use-follow-trade'
 import { useSendInstructions } from '@/features/escrow/use-send-instructions'
 import { TradeTerms, useRefreshChain, useTrade } from '@/features/escrow/use-trades'
 import { BuyerRelease } from '@/features/release/buyer-release'
@@ -78,6 +79,7 @@ export function TradeRoomScreen({
 
   const amount = tradeTokens(details)
   const practice = !!practiceSeller
+  useFollowTrade(address, status === 'locked' && !practice, trade.data === null && !!outcome.data)
   const quote = useCurrentQuote(trade.data && focused && !practice ? terms.data?.ref : undefined, amount)
   const alarming = status === 'locked' && !!history.data?.some((e) => !e.clearedAt)
   const badge: { tone: Tone; label: string; live?: boolean } | null = !status

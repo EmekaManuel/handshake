@@ -14,6 +14,7 @@ import { buildBaseline, scoreRisk } from './risk.js'
 import { isSolanaAddress, isWalletAddress } from './solana.js'
 import type { CoinGecko } from './types.js'
 import { verifyMint } from './verify.js'
+import type { SeekerCheck } from './seeker.js'
 import { walletCard } from './wallet.js'
 import { runWatch } from './watch.js'
 import { createWidgetMarket, widgetTrade } from './widget.js'
@@ -42,6 +43,8 @@ export interface AppDeps {
   practice?: PracticeChain
   backgroundWatch?: BackgroundWatch
   widgetTradeReader?: (address: string) => Promise<ChainTrade | null>
+  /** Absent when no mainnet RPC is configured. */
+  seeker?: SeekerCheck
   now?: () => number
 }
 
@@ -129,6 +132,14 @@ export function createApp(cg: CoinGecko, deps: AppDeps = {}): Hono {
     const result = await runWatch(cg, { mint: ref, baseline, agreedNgnPerToken: agreed, referenceCoinId: REFERENCE_COIN_ID, now })
     if (!result) throw new HttpError(502, 'NO_PRICE', 'CoinGecko could not price this token right now')
     return c.json({ ...result, source: 'CoinGecko', timestamp: now.toISOString() })
+  })
+
+  app.get('/api/seeker', async (c) => {
+    const address = c.req.query('address')
+    if (!isWalletAddress(address)) throw new HttpError(400, 'BAD_ADDRESS', 'address must be a Solana wallet address')
+    const holder = deps.seeker ? await deps.seeker(address) : null
+    c.header('Cache-Control', 'public, max-age=300')
+    return c.json({ address, seekerVerified: holder, source: 'Solana mainnet' })
   })
 
   app.get('/api/wallet', async (c) => {
