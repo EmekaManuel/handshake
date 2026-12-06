@@ -473,6 +473,31 @@ Switching the emulator between light and dark while Fake Wallet was open to auth
 - **Not seen:** the widget's orange Alarm state. Replay and test alarms are deliberately excluded from the widget verdict, so only a real live alarm (a 3% rate move, a pulled pool and so on) can show it. A test alarm did produce the notification but left the widget on "All clear", which is the intended behaviour.
 - **Open:** widget preview images for the picker are not added yet.
 
+## v1.1.0 release candidate and judge-ready README (6 Dec 2026)
+
+**Built:** `app-release.apk` v1.1.0 (version code 4), all four ABIs, 164 MB, from the README's release command. Not yet signed with the release key (`bash scripts/sign-apk.sh` needs the keystore password) and not yet on GitHub.
+
+**Clean-device checklist on v1.1.0** (Handshake uninstalled, Fake Wallet data cleared, same emulator):
+1. Install, welcome, notification prompt, connect, sign: pass. First-run guide (3 steps, Skip, "Try a practice trade"): pass.
+2. Faucet: pass (100 hUSDT, 0.05 SOL). A second, fresh wallet was funded through the live API the same day.
+3. Practice trade: pass (bot locked 25 hUSDT, trust card, alarm sign-up on the first try).
+4. Replay alarm in the foreground: pass. On a real trade, Re-quote sent an offer transaction and Walk away explained the seller's options: pass.
+5. Background test alarm with the app killed and screen off: pass (delivered in about 10 s on `handshake-alarm`, shown on the lock screen, tap cold-started the app into the alarm sheet).
+6. Fake USDT: pass (blocked, real address named).
+7. Release: pass with the practice bot. Two-phone camera scan not rerun.
+8. Widget, both sizes: pass ("Locked · watching", rate, 7-day range, credit). Alarm state not seen (test alarms do not change it, by design).
+9. No network: pass (friendly "Couldn't connect" with Retry, no crash).
+10. Secrets: none in the repo or the unpacked APK; only the Firebase Android key from `google-services.json`, which ships by design.
+Phase 3: plain-language screens, coin select (USDT, SOL, SKR, paste; USDC appears only when the wallet holds it), SOL and SKR quotes, invite QR and **Share invite link**: pass. Seller **Take back** after expiry: pass.
+
+**Fixed during the run:** after a lock was confirmed, the New trade screen could spin forever: a status request with no answer stalled the confirmation loop (wallet log showed the hand-back at once). Each status request now gives up after 8 s (bcf406e); the rebuilt APK locked and moved on in 12 s.
+
+**Blink:** Cancel tested against the live API with script-signed transactions (buyer succeeded, coins back to the seller; other wallet and finished trade refused). dial.to is currently paused by its owner, so the Blink was not reopened there. Added the Solana Actions `X-Action-Version` / `X-Blockchain-Ids` headers and the matching CORS headers, and restyled the link preview image and page like the widget (2c9cabb). **Both need a backend deploy**, which the session could not run.
+
+**README:** new top (pitch, links, four v1.1.0 screenshots), "Why it only makes sense on a phone", "Seeker features", "Trade links and Blinks", short limitations with the full list moved to `docs/limitations.md`, dApp Store status. No "Tested with real traders" section: `docs/user-proof.md` has no quotes yet.
+
+**Open:** sign the APK and create release v1.1.0; the GitHub repository is private, so the README, release and APK links do not work for judges until it is made public; demo video link (`VIDEO_LINK_TODO`); deploy the backend; WhatsApp and dial.to screenshots; register the domain with Dialect for X; update `dapp-store/listing.json` digests after signing.
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home

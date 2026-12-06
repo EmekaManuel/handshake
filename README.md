@@ -1,12 +1,29 @@
 # Handshake
 
-Handshake is an Android app for face-to-face crypto trades: the seller's tokens are locked in a Solana escrow before the meet-up, and released when the seller scans a code the buyer has signed. CoinGecko data checks that the coin is real, prices it in naira, shows who the other wallet is, and keeps watching the token while both people travel.
+**Sell crypto for cash face to face, without getting scammed.**
 
-Built for the Long Tail hackathon (CoinGecko API x Superteam), Solana Mobile track. It runs on **Solana devnet** with a test token.
+The seller locks the coins on Solana before the meet-up, and CoinGecko checks that the coin is real and prices it in naira. While both people travel the phone rings if anything about the deal changes, and the coins are released only when the seller scans the code the buyer signs on the spot.
 
-| Fake USDT blocked | Naira rate and 7-day range | Watching the deal | Alarm on a replayed rug |
+After locking, the seller shares one link: in WhatsApp it shows a preview card (amount, naira value, status); in a Blink client the buyer sees the trade and can cancel it.
+
+[Demo video](VIDEO_LINK_TODO) · [Download the APK (v1.1.0)](https://github.com/EmekaManuel/handshake/releases/download/v1.1.0/handshake-v1.1.0.apk) · Solana devnet · Long Tail hackathon, Solana Mobile track
+
+| Fake USDT blocked | Naira rate and 7-day range | Alarm on a locked phone | Home-screen widget |
 | --- | --- | --- | --- |
-| <img src="docs/phase8-fake-usdt-blocked.png" width="200" alt="New trade screen showing a look-alike USDT marked as not the real coin, with the Lock button disabled"> | <img src="docs/phase9-naira-band.png" width="200" alt="New trade screen showing verified USDT, the naira rate and its 7-day range"> | <img src="docs/phase8-watchdog-usdt.png" width="200" alt="Trade room with the agreed naira amount, countdown and watchdog panel"> | <img src="docs/phase8-replay-alarm.png" width="200" alt="Full-screen alarm saying the price moved, during a replay of the LIBRA collapse"> |
+| <img src="docs/v110-fake-usdt-blocked.png" width="200" alt="New trade screen: a look-alike USDT pasted by address is marked 'This isn't the real USDT', the real coin's address is shown, and the Lock button is disabled"> | <img src="docs/v110-naira-rate.png" width="200" alt="New trade screen with USDT selected: Verified USDT, today's rate of about 1,358 naira per USDT on a 7-day low-to-high bar, and the cash the buyer pays"> | <img src="docs/v110-alarm-lock-screen.png" width="200" alt="Android lock screen showing a Handshake alarm notification, 'Harder to sell: buyers pulled money out', sent as a test alarm while the app was closed"> | <img src="docs/v110-widget-locked.png" width="200" alt="Home-screen widget: USDT in naira at 1,354, its 7-day range, and a green 'Locked, watching. All clear' status bar with the CoinGecko credit"> |
+
+## Why it only makes sense on a phone
+
+- **Release happens in person, by camera.** The buyer shows a code signed in their wallet; the seller's phone scans it, checks it and only then lets the seller send the coins.
+- **The alarm reaches you with the phone locked and the app closed.** A background watcher checks open trades every minute and sends a high-priority alarm; tapping it opens the alarm sheet.
+- **A home-screen widget** shows USDT in naira, its 7-day range and your trade's status (no open trade, or locked and watching).
+- **Every action is signed in your wallet through Mobile Wallet Adapter:** connect, lock, release, cancel, take back, re-quote and the buyer's code.
+
+## Seeker features
+
+- **"Seeker verified" badge.** The trust card shows it when a wallet holds the Seeker Genesis Token, read on Solana mainnet with Solana Mobile's package. It says which kind of phone the wallet belongs to, not that the person is trustworthy. Checked against one holder and one non-holder through the live API, not on a Seeker phone.
+- **SKR is in the coin select.** It gets the same real-coin check, naira price, 7-day range, risk score and watchdog as any coin. On devnet the lock itself uses the practice token (hUSDT), so no real SKR moves.
+- **dApp Store packet.** Listing copy, icon, banner, previews and a privacy notice are ready; publishing is not done yet. [dApp Store preparation](#dapp-store-preparation) · [listing packet](dapp-store/README.md)
 
 ## The problem
 
@@ -24,18 +41,16 @@ Handshake puts the tokens in escrow first, then uses CoinGecko data to check and
 You need an Android phone or emulator and a wallet that supports Mobile Wallet Adapter. We tested with the Solana Mobile **Fake Wallet** on an Android emulator. Other wallets and physical phones have not been tested.
 
 1. Install Fake Wallet. With an emulator running: `npx solana-mobile@latest device install fakewallet`
-2. Download the APK from the [latest release](../../releases/latest) and install it: `adb install handshake-v1.0.2.apk` (or open the file on the phone and allow the install).
+2. Download the APK from the [latest release](../../releases/latest) and install it: `adb install handshake-v1.1.0.apk` (or open the file on the phone and allow the install).
 3. Open Handshake, allow notifications when asked, tap **Connect wallet** and authorize in the wallet.
 4. Tap **Get practice money**. The faucet sends 0.05 devnet SOL and 100 hUSDT (the devnet test token; tap the small info icon next to it in the app for a short explanation), once per wallet per day.
 5. Tap **Practice trade**, then **Start practice trade**. A bot locks 25 hUSDT for you.
 6. Scroll down and tap **Play replay**. A recording of a real rug plays and the alarm fires. Tap **Back to replay**.
-7. Tap **Sign and release with bot** and approve in the wallet. The tokens arrive in your wallet.
+7. Tap **Confirm and get coins** and approve in the wallet. The tokens arrive in your wallet.
 
-The v1.0.2 release predates the plain-language screens, the coin select, paying with SOL or SKR and the trade link preview described below. They are in the source and in current builds (see Setup), not in that APK.
+Then try the checks: **New trade** (before connecting, **Check a coin first**) → open the coin select → **Paste a coin address** → **Fake USDT**. The app says it is not the real USDT, names the real mint, and keeps **Lock** disabled.
 
-Then try the checks: **New trade** (before connecting, **Check a token first**) → **Paste a mint** → **Fake USDT**. The app says it is not the real USDT, names the real mint, and keeps **Lock** disabled.
-
-**A real trade between two wallets.** The seller opens **New trade** and pastes or scans the buyer's address (the buyer taps **Receive** on their home screen to show it), then locks. The buyer sees the trade on their home screen and taps **Show release QR**; the seller taps **Scan to release**. If your wallet authorizes several accounts (Fake Wallet: "Authorize x3"), you can switch accounts on one device, but scanning a release code needs a second screen.
+**A real trade between two wallets.** The seller opens **New trade** and pastes or scans the buyer's address (the buyer taps **Receive** on their home screen to show it), then locks. The buyer sees the trade on their home screen and taps **Show buyer code**; the seller taps **Scan buyer code**. If your wallet authorizes several accounts (Fake Wallet: "Authorize x3"), you can switch accounts on one device, but scanning a release code needs a second screen.
 
 ## How a trade works
 
@@ -84,7 +99,19 @@ A native Expo / React Native app scaffolded from the official Solana Mobile temp
 | Practice release | sign a message, sent to the bot, which runs the same checks as the seller's phone |
 | Wallet tools (from the template) | sign in, sign a message, send a transaction |
 
-Phone features: camera scanning of wallet addresses and release codes, a high-importance Android notification channel with its own sound and vibration, a looping full-screen alarm, and trade links. Each trade has one link (`<API>/api/actions/trade/<trade address>`): in a chat app it shows a preview card (amount, naira value, status), and its page opens the app through `handshake://trade/<address>`. A Solana Actions client (Blink) sees the same link as a card with **Open in Handshake** and **Cancel trade**. Cancel is the only on-chain button, and the server builds it only for the trade's buyer; release stays in the app because it needs the in-person code.
+Phone features: camera scanning of wallet addresses and release codes, a high-importance Android notification channel with its own sound and vibration, a looping full-screen alarm, a home-screen widget and trade links.
+
+### Trade links and Blinks
+
+After locking, the seller's trade room shows **Invite the buyer**: a QR code and **Share invite link**. Each trade has one link, `<API>/api/actions/trade/<trade address>`, and it answers each kind of client differently:
+
+- **Chat apps** get a preview card: amount, naira value at the agreed rate, today's rate and status, with the CoinGecko credit. Checked in WhatsApp.
+- **A browser** gets a page with the same card and an **Open in Handshake** button (`handshake://trade/<address>`).
+- **A Solana Actions client (Blink)** gets an Action with **Open in Handshake** and **Cancel trade**. Cancel is the only on-chain button, the server builds it only for the trade's buyer, and release stays in the app because it needs the in-person code. `actions.json` is served at the API's root.
+
+<img src="docs/trade-link-card.png" width="480" alt="Preview card for a trade link: Handshake, 25 USDT locked for you, about 33,977 naira at the agreed rate, a 'Today 1,354 naira per USDT' pill, a green 'Locked, safe until you meet' status bar with an Open button, and Data provided by CoinGecko">
+
+How it was tested: against the live API on devnet, the buyer's wallet asked for **Cancel**, signed the transaction it returned and sent it; the trade closed and the 25 hUSDT went back to the seller ([transaction](https://explorer.solana.com/tx/3k7zvEe3u5GXdZLN247cvU64zTNueXaqqDA5wrSggGEzwiY7wyRuLH1tHnZTeHUDXCsWVZUpaoz7ywcx9nyi29c9?cluster=devnet)). Another wallet was refused ("Only the buyer can cancel this trade"), and a second cancel was refused because the trade had finished. That test signed with a script, not inside a Blink client: the link earlier opened as a Blink on dial.to, but dial.to is currently unavailable, so Cancel has not been signed through a Blink client. X shows the Blink card only for domains in Dialect's registry, and this one is not registered yet.
 
 **Release code.** The buyer signs `handshake:v1:<trade address>:<unix time>`. Before the Release button unlocks, the seller's phone checks the shape of the code, that it is for this trade, that the tokens are still in escrow, that it names the trade's buyer, that the signature is the buyer's, and that it is no older than 120 seconds.
 
@@ -184,39 +211,22 @@ Funding the faucet and bot takes about 4.2 devnet SOL on top of the deployment. 
 
 ## Known limitations
 
-**The trade itself**
-- Cash changes hands off chain. The program cannot force a seller to release after being paid: pay face to face and stay until your phone shows Released.
-- The release code is checked by the seller's app (and by the practice bot), not by the program. On chain, release needs only the seller's signature.
-- The program is upgradeable by its deployer, and has not been audited.
-- Devnet only. A transaction expires if the wallet stays open for about a minute; the app says so and you retry.
+- Cash changes hands off chain. The program cannot force a seller to release after being paid: pay face to face and stay until your phone shows the coins were sent.
+- The release code is checked by the seller's app (and the practice bot), not by the program. On chain, release needs only the seller's signature.
+- Devnet only. The program is upgradeable by its deployer and has not been audited.
+- The naira rate comes from CoinGecko's Tether prices. It is a reference, not a quote from a local cash market.
+- Tested on an Android emulator with Fake Wallet only, not on physical phones or other wallets.
+- SKR and SOL are priced and watched with real CoinGecko data, but trades lock devnet tokens: hUSDT for SKR and other coins, devnet wrapped SOL for SOL.
+- Background alarms rang on the emulator with the screen off and after the app was killed, and tapping one opened the alarm sheet. Not yet tried on a physical phone, and Android stops push after a force-stop until the app is opened again.
+- The Blink's **Cancel** was tested by signing with a script, not inside a Blink client; dial.to is currently unavailable and the domain is not in Dialect's registry, so X shows a plain link card.
 
-**The watchdog**
-- In the app it checks every 30 seconds while the trade room is open. Alarms while the phone is locked come from a separate background watcher (Cloudflare Worker, Cloudflare D1 and Expo push). The code and its local tests are in this repository. The Firebase, Expo and Cloudflare accounts are set up ([setup](docs/background-alarms.md)) and the scheduler runs every minute. On an emulator, a test alarm reached the phone while its screen was off and after the app process was killed, and tapping it opened the alarm sheet. It has not been tried on a physical phone, after a force-stop (Android blocks push until the app is opened again), or with a real market move, so treat the foreground watchdog as the dependable one.
-- The buyer's phone compares against the token as that phone first saw it, which can be later than the lock.
-- A handover of mint or freeze authority from one key to another raises no alarm, because CoinGecko reports only whether the authority exists.
-- Holding the "Watchdog" title opens a developer switch that forces alarms. Each is labelled "Test alarm".
-
-**The data**
-- The naira rate is derived from CoinGecko's Tether prices. It is a reference, not a quote from a local cash market.
-- "Top pool" is the pool CoinGecko lists first, so even a large token can be marked down for a thin or new pool.
-- A low score is not a promise: a young, unlisted token can still score "Low" risk (70).
-- When some checks return no data they are listed as not checked, and the score covers the rest.
-- The trust card looks back about a year and rates at most six of the wallet's tokens. A new or unused wallet shows "New wallet".
-- The rug replay is the February 2025 LIBRA collapse: ten 15-minute readings. It shows price and liquidity alarms; historical holder and authority data are not included. Liquidity is estimated from archived pool balances read from Solana ([method and sources](backend/README.md#libra-replay)).
-
-**Hosting and testing**
-- Faucet and practice rate limits are held in memory, so they are per server instance.
-- Tested on an Android emulator with Fake Wallet only. Release by camera scan has not been tested between two physical phones.
-- The home-screen widget was checked on one emulator launcher only: both sizes, light and dark, resizing, "No open trade" and "Locked, watching". Its orange Alarm state has not been seen, because only a real live alarm shows it (test and replay alarms do not change the widget). Nothing was checked on a physical phone.
-- "Seeker verified" reads the Seeker Genesis Token on Solana mainnet with Solana Mobile's official package. It was checked against one known holder and one non-holder through the live API, not on a Seeker phone. It shows which kind of phone a wallet is, not that the person is trustworthy.
-- SKR can be priced, checked and watched like any token, but the escrow still locks the devnet test token, so no real SKR changes hands.
-- SOL trades lock devnet wrapped SOL. A lock was run on an emulator; release, cancel and reclaim of a SOL trade have not been run on a device yet. By design, on release or cancel the receiver gets wrapped SOL (Home shows a "Turn into SOL" card), and reclaim turns it back in the same transaction.
-- The trade link preview was checked in a chat app and the Blink routes against the live API. The link opened as a Blink on dial.to. Signing **Cancel** from a wallet through a Blink client has not been tested. A Blink client may also need the domain registered with it before it shows the card.
-- The coin select reads the seller's mainnet holdings, because a devnet wallet holds only practice coins. Coins CoinGecko cannot price are not listed; paste their address instead.
+[All known limitations](docs/limitations.md)
 
 ## dApp Store preparation
 
-The local listing packet has verified v1.0.1 APK metadata, an icon, a banner, four app previews, listing copy and a privacy notice. Publisher registration, the widget screenshot and the Phase 2 device checks are pending. [Listing packet](dapp-store/README.md)
+**Ready:** the [listing packet](dapp-store/README.md) (listing copy, a 512 × 512 icon, a 1200 × 600 banner, four 1080 × 1920 app previews and a privacy notice) and the v1.1.0 APK on the release page, signed with the project's own release key.
+
+**Left to do, by the publisher:** publish the privacy notice at a public URL and choose a support email; register the publisher account in the Solana Mobile Publisher Portal and pay its mainnet SOL fee to mint the app NFT; submit the release. A widget capture for the store previews is also still to add.
 
 ## Repository
 

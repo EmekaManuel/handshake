@@ -2,7 +2,7 @@
   "expo": {
     "name": "Handshake",
     "slug": "handshake",
-    "version": "1.0.2",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "handshake",
@@ -19,7 +19,7 @@
       "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
       "predictiveBackGestureEnabled": false,
       "package": "com.handshake.p2p",
-      "versionCode": 3
+      "versionCode": 4
     },
     "web": {
       "output": "static",
