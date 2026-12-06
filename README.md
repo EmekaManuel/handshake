@@ -6,7 +6,7 @@ The seller locks the coins on Solana before the meet-up, and CoinGecko checks th
 
 After locking, the seller shares one link: in WhatsApp it shows a preview card (amount, naira value, status); in a Blink client the buyer sees the trade and can cancel it.
 
-[Demo video](https://x.com/marrnueldev/status/2129643495493181858) · [Download the APK (v1.1.0)](https://github.com/EmekaManuel/handshake/releases/download/v1.1.0/handshake-v1.1.0.apk) · Solana devnet · Long Tail hackathon, Solana Mobile track
+[Demo video](https://x.com/marrnueldev/status/2129661199029616997) · [Download the APK (v1.1.0)](https://github.com/EmekaManuel/handshake/releases/download/v1.1.0/handshake-v1.1.0.apk) · Solana devnet · Long Tail hackathon, Solana Mobile track
 
 | Fake USDT blocked | Naira rate and 7-day range | Alarm on a locked phone | Home-screen widget |
 | --- | --- | --- | --- |
