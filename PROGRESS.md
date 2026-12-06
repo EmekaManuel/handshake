@@ -353,7 +353,17 @@ gitleaks is not installed, so the scan was a script over `git cat-file --batch-a
 
 Checked on a release build on the emulator (Fake Wallet): fresh install, splash into hero, connect, faucet snackbar, Receive sheet, disconnect, sign test message from the wallet sheet, a practice lock shown on home, the replay screen, dark mode for welcome and home; app type check, lint and 27 tests. Not rerun on this build: practice release, a real two-wallet trade, a screen shorter than 700 dp, reduced motion.
 
-**The v1.0.0 release and the public repository still have the old screens.** Next: sign and publish a new APK, then push.
+## v1.0.1 release (6 Dec 2026) — DONE
+
+Release: https://github.com/EmekaManuel/handshake/releases/tag/v1.0.1, `handshake-v1.0.1.apk`, versionCode 2, SHA-256 `6e813b71dbec4c957c11af342069bff312409597d8e0284b2c8517742dc5b4a0`, signed with the same key as v1.0.0.
+
+| Check | Result |
+| --- | --- |
+| 1.0.1 build (debug-signed) fresh on the emulator: notifications, welcome, connect, practice, both replay alarms, release; empty crash log | pass |
+| Signed 1.0.1 installed over signed 1.0.0: updates, wallet stays connected, new home shows | pass |
+| The three real keys searched for in the signed APK; no CoinGecko host or key header in it | nothing found |
+
+Switching the emulator between light and dark while Fake Wallet was open to authorize failed that one connection; connecting again worked.
 
 ## Dev commands
 ```bash
