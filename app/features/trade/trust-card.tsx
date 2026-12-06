@@ -74,7 +74,9 @@ function History({ card: w }: { card: WalletCard }) {
     ? `${grouped(w.ageDays!)}${w.ageIsAtLeast ? '+' : ''} days`
     : w.missing.includes('wallet age')
       ? null
-      : 'No trades in a year'
+      : w.trades
+        ? 'Over a year'
+        : 'No trades in a year'
   const pnl = w.realizedPnlUsd
   const h = w.holdings
   return (

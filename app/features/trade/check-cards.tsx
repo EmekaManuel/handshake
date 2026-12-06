@@ -24,7 +24,9 @@ export function QuoteCard({ query, symbol }: { query: Q<Quote>; symbol: string }
       />
     )
   }
-  const week = q.sevenDay
+  // Without the token's own history the range is the naira against the dollar, which only describes a token worth about $1.
+  const dollarLike = Math.abs(q.priceUsd - 1) < 0.05
+  const week = q.sevenDayUnit === 'token' || dollarLike ? q.sevenDay : null
   const headline = `${nairaRate(q.ngnPerToken)} per ${symbol}`
   return (
     <>
@@ -51,7 +53,7 @@ export function QuoteCard({ query, symbol }: { query: Q<Quote>; symbol: string }
             <T v="headline">{headline}</T>
           </View>
           <T color="ink-muted" v="body-sm">
-            CoinGecko returned no 7-day naira history just now.
+            CoinGecko has no 7-day naira history for this token, so there is no range to compare today’s rate with.
           </T>
           <Attribution />
         </Card>
