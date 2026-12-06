@@ -196,7 +196,9 @@ export function createBlink(cg: CoinGecko, deps: BlinkDeps) {
     app.get('/api/actions/trade/:pda', async (c) => {
       const card = await load(requirePda(c.req.param('pda')))
       const base = `${origin(c)}/api/actions/trade/${card.pda}`
-      c.header('Cache-Control', 'public, max-age=15, s-maxage=15')
+      // JSON for Blink clients, HTML for crawlers: one URL, so a shared cache must not keep either.
+      c.header('Cache-Control', 'no-store')
+      c.header('Vary', 'Accept, User-Agent')
       if (wantsPage(c)) {
         const blink = `https://dial.to/devnet?action=${encodeURIComponent(`solana-action:${base}`)}`
         return c.html(page(card, { self: base, image: `${base}/image.png`, blink }))
