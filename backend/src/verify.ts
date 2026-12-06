@@ -1,4 +1,4 @@
-import { shortMint } from './constants.js'
+import { shortMint, SKR_COIN_ID, SKR_MINT } from './constants.js'
 import type { CoinDetail, CoinGecko, SearchCoin } from './types.js'
 
 export type VerifyStatus = 'VERIFIED' | 'IMPOSTER' | 'UNLISTED'
@@ -64,13 +64,15 @@ export async function verifyMint(cg: VerifyClient, mint: string): Promise<Verify
     message: `Verified: this is the real ${coin.name} (${coin.symbol.toUpperCase()}) listed on CoinGecko.`,
   })
 
-  if (!info) return unlisted()
-
   // Step 2: CoinGecko links this mint to a coin, and the coin lists this mint back.
-  if (info.coinId) {
-    const coin = await cg.coinDetail(info.coinId)
+  // SKR also has a known CoinGecko listing when token info temporarily omits the ID.
+  const coinId = mint === SKR_MINT ? SKR_COIN_ID : info?.coinId
+  if (coinId) {
+    const coin = await cg.coinDetail(coinId)
     if (coin?.solanaMint === mint) return verified(coin)
   }
+
+  if (!info) return unlisted()
 
   // Step 3: look for a well-ranked coin this token could be imitating.
   const symbolWords = words(info.symbol)

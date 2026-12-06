@@ -1,8 +1,11 @@
 import { Hono } from 'hono'
+import type { BackgroundWatch } from './background-watch.js'
 import { createApp } from './routes.js'
 import { createCoinGecko } from './coingecko.js'
-import { createPracticeChain, type PracticeChain } from './escrow.js'
+import { createPracticeChain, createTradeReader, type PracticeChain } from './escrow.js'
+import { createExpoPush } from './expo-push.js'
 import { createSolanaFaucet, type Faucet } from './faucet.js'
+import { createD1Query, createWatchStore } from './watch-store.js'
 
 // Vercel (and other fetch-style runtimes) import this default export.
 // Secrets come from the environment only; they are never in the repo or sent to the app.
@@ -29,8 +32,32 @@ function practiceFromEnv(): PracticeChain | undefined {
   }
 }
 
+function backgroundWatchFromEnv(): BackgroundWatch | undefined {
+  const { CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_D1_DATABASE_ID, CLOUDFLARE_D1_API_TOKEN, WATCH_CRON_SECRET } = env
+  if (!CLOUDFLARE_ACCOUNT_ID || !CLOUDFLARE_D1_DATABASE_ID || !CLOUDFLARE_D1_API_TOKEN || !WATCH_CRON_SECRET)
+    return undefined
+  try {
+    return {
+      store: createWatchStore(createD1Query({
+        account: CLOUDFLARE_ACCOUNT_ID,
+        database: CLOUDFLARE_D1_DATABASE_ID,
+        token: CLOUDFLARE_D1_API_TOKEN,
+      })),
+      push: createExpoPush(env.EXPO_PUSH_ACCESS_TOKEN),
+      readTrade: createTradeReader(env.SOLANA_RPC_URL, env.PROGRAM_ID),
+      cronSecret: WATCH_CRON_SECRET,
+    }
+  } catch {
+    console.error('background alarms disabled: check the Solana RPC and program configuration')
+    return undefined
+  }
+}
+
 const app: Hono = apiKey
-  ? createApp(createCoinGecko({ apiKey }), { faucet: faucetFromEnv(), practice: practiceFromEnv() })
+  ? createApp(createCoinGecko({ apiKey }), {
+      faucet: faucetFromEnv(), practice: practiceFromEnv(), backgroundWatch: backgroundWatchFromEnv(),
+      widgetTradeReader: (address) => createTradeReader(env.SOLANA_RPC_URL, env.PROGRAM_ID)(address),
+    })
   : new Hono().all('*', (c) => c.json({ error: { code: 'NOT_CONFIGURED', message: 'The server is missing its CoinGecko key' } }, 500))
 
 export default app

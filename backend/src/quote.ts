@@ -10,8 +10,9 @@ export interface Quote {
   ngnPerToken: number
   nairaMid: number
   band: { pct: number; low: number; high: number }
-  /** 7-day range of the USD to naira rate, and where today sits in it (0 = at the low, 1 = at the high). */
+  /** 7-day range in NGN per USD or per reference token (0 = at the low, 1 = at the high). */
   sevenDay: { low: number; high: number; current: number; position: number } | null
+  sevenDayUnit?: 'token'
   source: 'CoinGecko'
   timestamp: string
 }
@@ -31,13 +32,17 @@ export function computeQuote(args: {
   priceUsd: number
   usdtUsd: number
   usdtNgn: number
-  /** Tether/NGN market chart for the last 7 days. */
+  /** Tether/NGN or reference token/NGN market chart for the last 7 days. */
   chartNgn: ChartPoint[] | null
+  chartIsForToken?: boolean
   now?: Date
 }): Quote {
   const ngnPerUsd = args.usdtNgn / args.usdtUsd
   const ngnPerToken = args.priceUsd * ngnPerUsd
   const nairaMid = args.amount * ngnPerToken
+  const points = args.chartIsForToken
+    ? args.chartNgn
+    : args.chartNgn?.map((point) => ({ t: point.t, price: point.price / args.usdtUsd }))
   return {
     ref: args.ref,
     amount: args.amount,
@@ -46,7 +51,8 @@ export function computeQuote(args: {
     ngnPerToken,
     nairaMid,
     band: { pct: PRICE_BAND, low: nairaMid * (1 - PRICE_BAND), high: nairaMid * (1 + PRICE_BAND) },
-    sevenDay: args.chartNgn ? sevenDayRange(args.chartNgn.map((p) => ({ t: p.t, price: p.price / args.usdtUsd })), ngnPerUsd) : null,
+    sevenDay: points ? sevenDayRange(points, args.chartIsForToken ? ngnPerToken : ngnPerUsd) : null,
+    ...(args.chartIsForToken && { sevenDayUnit: 'token' as const }),
     source: 'CoinGecko',
     timestamp: (args.now ?? new Date()).toISOString(),
   }

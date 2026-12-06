@@ -1,0 +1,10 @@
+name = "handshake-watch-scheduler"
+main = "watch-scheduler.ts"
+compatibility_date = "2025-04-01"
+workers_dev = false
+
+[vars]
+WATCH_API_URL = "https://handshake-api-seven.vercel.app"
+
+[triggers]
+crons = ["* * * * *"]

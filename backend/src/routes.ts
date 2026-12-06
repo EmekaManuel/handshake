@@ -1,8 +1,10 @@
 import { Hono } from 'hono'
+import { addBackgroundWatchRoutes } from './background-watch-routes.js'
+import type { BackgroundWatch } from './background-watch.js'
 import { parseBaseline } from './baseline.js'
 import { CgError } from './coingecko.js'
-import { REFERENCE_COIN_ID, STABLE_MINTS, USDT_MINT } from './constants.js'
-import type { PracticeChain } from './escrow.js'
+import { REFERENCE_COIN_ID, SKR_COIN_ID, SKR_MINT, STABLE_MINTS, USDT_MINT } from './constants.js'
+import type { ChainTrade, PracticeChain } from './escrow.js'
 import { FAUCET_HUSDT, FAUCET_SOL, type Faucet } from './faucet.js'
 import { createLimiter } from './limiter.js'
 import { checkPracticeRelease, lockPracticeTrade, openPracticeTrade, sweepExpired } from './practice.js'
@@ -14,6 +16,7 @@ import type { CoinGecko } from './types.js'
 import { verifyMint } from './verify.js'
 import { walletCard } from './wallet.js'
 import { runWatch } from './watch.js'
+import { createWidgetMarket, widgetTrade } from './widget.js'
 
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 
@@ -37,6 +40,8 @@ export interface AppDeps {
   faucet?: Faucet
   /** Absent when the bot wallet isn't configured. */
   practice?: PracticeChain
+  backgroundWatch?: BackgroundWatch
+  widgetTradeReader?: (address: string) => Promise<ChainTrade | null>
   now?: () => number
 }
 
@@ -45,14 +50,30 @@ const DAY_MS = 24 * 60 * 60 * 1000
 /** Builds the API around a CoinGecko client, so tests and different runtimes can supply their own. */
 export function createApp(cg: CoinGecko, deps: AppDeps = {}): Hono {
   const app = new Hono()
+  addBackgroundWatchRoutes(app, cg, deps.backgroundWatch, deps.now ?? Date.now)
   const faucetLimit = createLimiter({ perKeyWindowMs: DAY_MS, totalMax: 30, totalWindowMs: 60 * 60 * 1000, now: deps.now })
 
   const HOUR_MS = 60 * 60 * 1000
   const startLimit = createLimiter({ perKeyWindowMs: 60_000, totalMax: 40, totalWindowMs: HOUR_MS, now: deps.now })
   const releaseLimit = createLimiter({ perKeyWindowMs: 10_000, totalMax: 80, totalWindowMs: HOUR_MS, now: deps.now })
   const nowSecs = () => Math.floor((deps.now?.() ?? Date.now()) / 1000)
+  const widgetMarket = createWidgetMarket(cg, deps.now ?? Date.now)
 
   app.get('/api/health', (c) => c.json({ ok: true, source: 'CoinGecko' }))
+
+  app.get('/api/widget', async (c) => {
+    const trade = c.req.query('trade')
+    if (trade !== undefined && !isSolanaAddress(trade)) throw new HttpError(400, 'BAD_TRADE', 'trade must be a trade address')
+    const readTrade = deps.widgetTradeReader ?? deps.backgroundWatch?.readTrade
+    const [market, summary] = await Promise.all([
+      widgetMarket(),
+      trade ? widgetTrade(trade, deps.now?.() ?? Date.now(), readTrade, deps.backgroundWatch?.store.latestVerdict) : null,
+    ])
+    if (!market) throw new HttpError(502, 'NO_NGN_RATE', 'CoinGecko could not provide the USDT rate right now')
+    // Cache market readings for 60 seconds but check the account again after a lock or close.
+    c.header('Cache-Control', trade ? 'no-store' : 'public, max-age=60, s-maxage=60')
+    return c.json({ ...market, trade: summary })
+  })
 
   app.get('/api/verify', async (c) => {
     const ref = requireMint(c.req.query('ref'))
@@ -64,14 +85,15 @@ export function createApp(cg: CoinGecko, deps: AppDeps = {}): Hono {
     const amount = Number(c.req.query('amount'))
     if (!Number.isFinite(amount) || amount <= 0) throw new HttpError(400, 'BAD_AMOUNT', 'amount must be a positive number of tokens')
 
+    const chartIsForToken = ref === SKR_MINT
     const [priceUsd, usdt, chart] = await Promise.all([
       cg.tokenPriceUsd(ref),
       cg.simplePrice(REFERENCE_COIN_ID, ['usd', 'ngn']),
-      cg.marketChart(REFERENCE_COIN_ID, 'ngn', 7),
+      cg.marketChart(chartIsForToken ? SKR_COIN_ID : REFERENCE_COIN_ID, 'ngn', 7),
     ])
     if (priceUsd === null) throw new HttpError(404, 'NO_PRICE', 'CoinGecko has no price for this token')
     if (!usdt?.usd || !usdt.ngn) throw new HttpError(502, 'NO_NGN_RATE', 'CoinGecko could not provide the naira rate right now')
-    return c.json(computeQuote({ ref, amount, priceUsd, usdtUsd: usdt.usd, usdtNgn: usdt.ngn, chartNgn: chart }))
+    return c.json(computeQuote({ ref, amount, priceUsd, usdtUsd: usdt.usd, usdtNgn: usdt.ngn, chartNgn: chart, chartIsForToken }))
   })
 
   app.get('/api/risk', async (c) => {

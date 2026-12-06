@@ -86,6 +86,17 @@ export function decodeTrade(address: string, data: Buffer): ChainTrade | null {
   }
 }
 
+function tradeReader(connection: ReturnType<typeof devnetConnection>, programId: PublicKey) {
+  return async (address: string): Promise<ChainTrade | null> => {
+    const account = await connection.getAccountInfo(new PublicKey(address), 'confirmed')
+    return account?.owner.equals(programId) ? decodeTrade(address, account.data) : null
+  }
+}
+
+export function createTradeReader(rpcUrl?: string, programId?: string) {
+  return tradeReader(devnetConnection(rpcUrl), new PublicKey(programId || idl.address))
+}
+
 export function createPracticeChain(args: {
   rpcUrl: string | undefined
   secretKey: string
@@ -122,10 +133,7 @@ export function createPracticeChain(args: {
       return accounts.flatMap(({ pubkey, account }) => decodeTrade(pubkey.toBase58(), account.data) ?? [])
     },
 
-    async fetchTrade(address) {
-      const account = await connection.getAccountInfo(new PublicKey(address), 'confirmed')
-      return account && account.owner.equals(programId) ? decodeTrade(address, account.data) : null
-    },
+    fetchTrade: tradeReader(connection, programId),
 
     async lock({ buyer, amount, expirySecs, memo }) {
       const tradeId = randomBytes(8).readBigUInt64LE()
