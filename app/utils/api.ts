@@ -25,6 +25,7 @@ export interface Quote {
   nairaMid: number
   band: { pct: number; low: number; high: number }
   sevenDay: { low: number; high: number; current: number; position: number } | null
+  sevenDayUnit?: 'token'
   source: 'CoinGecko'
   timestamp: string
 }

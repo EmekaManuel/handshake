@@ -25,13 +25,13 @@ import { useTradeChecks } from '@/features/trade/use-trade-checks'
 import { space, useTheme } from '@/theme'
 import { MINT_RE } from '@/utils/api'
 import { short } from '@/utils/format'
-import { USDT_MINT } from '@/utils/mints'
+import { SKR_MINT, USDT_MINT } from '@/utils/mints'
 import { parseWalletAddress } from '@/utils/solana-address'
 import { formatError } from '@/utils/format-error'
 
 // Demo shortcuts: a real mainnet look-alike (symbol USDT, wrong mint) and a young, unlisted long-tail token.
 const FAKE_USDT = 'HBiHPHC6JFCE3cfCrERiFnJUVTzGErhZm9RmsTtzDJUb'
-const LONG_TAIL = '4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump'
+const LONG_TAIL = '3ZLekZYq2qkZiSpnSvabjit34tUkjSwD1JFuW9as9wBG'
 
 // The program allows 5 minutes to 24 hours.
 const EXPIRIES = [
@@ -48,7 +48,7 @@ export function NewTradeScreen() {
   const send = useSendInstructions()
   const refresh = useRefreshChain()
 
-  const [source, setSource] = useState<'usdt' | 'custom'>('usdt')
+  const [source, setSource] = useState<'usdt' | 'skr' | 'custom'>('usdt')
   const [pasted, setPasted] = useState('')
   const [amountText, setAmountText] = useState('25')
   const [buyerText, setBuyerText] = useState('')
@@ -57,7 +57,7 @@ export function NewTradeScreen() {
   const [understood, setUnderstood] = useState(false)
   const [sentTrade, setSentTrade] = useState<string | null>(null)
 
-  const mint = source === 'usdt' ? USDT_MINT : pasted.trim()
+  const mint = source === 'usdt' ? USDT_MINT : source === 'skr' ? SKR_MINT : pasted.trim()
   const validMint = MINT_RE.test(mint) ? mint : null
   const units = toBaseUnits(amountText, TEST_TOKEN_DECIMALS)
   const amount = units === null ? null : Number(amountText)
@@ -160,6 +160,7 @@ export function NewTradeScreen() {
             onChange={setSource}
             options={[
               { value: 'usdt', label: 'USDT' },
+              { value: 'skr', label: 'SKR' },
               { value: 'custom', label: 'Paste a mint' },
             ]}
             value={source}
@@ -186,7 +187,11 @@ export function NewTradeScreen() {
         ) : null}
         <TextField
           error={amountText.length > 0 && units === null ? 'Enter an amount above zero.' : undefined}
-          helper={`Devnet demo: the escrow locks test ${TEST_TOKEN_SYMBOL}. CoinGecko checks and prices the mainnet token above.`}
+          helper={
+            mint === SKR_MINT
+              ? `CoinGecko checks and prices mainnet SKR. This devnet trade locks test ${TEST_TOKEN_SYMBOL}. Trading SKR itself requires mainnet.`
+              : `Devnet demo: the escrow locks test ${TEST_TOKEN_SYMBOL}. CoinGecko checks and prices the mainnet token above.`
+          }
           inputMode="decimal"
           label="You sell"
           onChangeText={setAmountText}

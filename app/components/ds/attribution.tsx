@@ -13,7 +13,7 @@ export function Attribution({ center }: { center?: boolean }) {
       style={{ alignSelf: center ? 'center' : 'flex-start', paddingVertical: 2 }}
     >
       <T color="ink-muted" v="caption">
-        Data from{' '}
+        Data provided by{' '}
         <T color="ink-muted" style={{ textDecorationLine: 'underline' }} v="caption">
           CoinGecko
         </T>

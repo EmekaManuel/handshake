@@ -31,12 +31,15 @@ export function QuoteCard({ query, symbol }: { query: Q<Quote>; symbol: string }
       {week ? (
         <RateBand
           bandPct={q.band.pct}
-          // CoinGecko's 7-day series here is the naira against the dollar, so the track is in ₦ per $1.
-          detail={`The range is the naira against the dollar, now ${naira(week.current, 2)} per $1.`}
+          detail={
+            q.sevenDayUnit === 'token'
+              ? `The range is in naira per ${symbol}, now ${nairaRate(week.current)}.`
+              : `The range is the naira against the dollar, now ${naira(week.current, 2)} per $1.`
+          }
           headline={headline}
           high={week.high}
           low={week.low}
-          rangeLabel={(n) => naira(n)}
+          rangeLabel={(n) => (q.sevenDayUnit === 'token' ? nairaRate(n) : naira(n))}
           today={week.current}
         />
       ) : (
