@@ -106,6 +106,12 @@
     "experiments": {
       "reactCompiler": true,
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "9f721e0b-9c6b-406b-89a6-6ccf6d6460c0"
+      }
+    },
+    "owner": "emekamanuel"
   }
 }

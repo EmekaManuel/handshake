@@ -11,7 +11,7 @@ import { Card, Problem } from '@/components/ds/card'
 import { T } from '@/components/ds/text'
 import type { TradeTerms } from '@/features/escrow/use-trades'
 import { useBaseline } from '@/features/watchdog/use-watchdog'
-import { apiPost } from '@/utils/api'
+import { apiPost, UnreachableError } from '@/utils/api'
 import { useAppActive } from '@/utils/use-app-active'
 import { verifySignedMessage } from '@/utils/verify-signed-message'
 import { setupAlarmChannel } from './notifications'
@@ -84,6 +84,11 @@ function WatchRegistration({ trade, role, terms, watching, closed }: Parameters<
   const rate = terms ? `${terms.ngnPerToken}:${terms.agreedAt ?? 0}` : ''
   const { data: pushToken, refetch } = token
   const { mutate, error, isPending, isSuccess, variables } = useMutation({
+    // The first request right after the wallet hands control back can fail while the app is still
+    // coming to the foreground. The signed proof is saved before the request, so a retry never
+    // asks the wallet again.
+    retry: (count, failure) => count < 2 && failure instanceof UnreachableError,
+    retryDelay: 2000,
     mutationFn: async (replay: boolean) => {
       const record = baseline.data
       if (!account || !role || !terms || !pushToken || !record || !enabled)

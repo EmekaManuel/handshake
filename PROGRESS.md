@@ -462,7 +462,16 @@ Switching the emulator between light and dark while Fake Wallet was open to auth
 - `brew install --cask google-cloud-sdk` failed (a broken Python 3.15 from Homebrew), so gcloud was skipped and the FCM key was generated in the Firebase console.
 - The first FCM key was pasted into the chat. It was rotated (a new key is the one in use). **The old key (ID starting `673bbf4`) still needs deleting in the Firebase console.**
 - Fake Wallet makes new keys each time it restarts, so an old authorization crashes it with "Unknown public key for signing request". Disconnect and reconnect after any emulator restart.
-- The first registration attempt showed "Couldn't connect"; Retry succeeded. The cause was not found and may be a network blip on the emulator.
+- The first registration attempt showed "Couldn't connect" (twice, right after returning from the wallet); Retry succeeded. The cause was not confirmed. The app now retries a network failure twice, 2 seconds apart, before showing the error. The signed proof is saved before the request, so a retry never asks the wallet again. Typecheck and the 30 app tests pass; the retry itself has not been seen on a device.
+
+**Also tested on the emulator in this build (SOL trade and widgets):**
+- A 5-minute SOL trade locked with wrapped SOL, the risk and watchdog cards showed the SOL-specific wording ("We don't watch big holders for SOL"), and the 7-day range line appeared for SOL.
+- Reclaim after expiry unwrapped to SOL in the same transaction; the "SOL waiting for you / Turn into SOL" card unwrapped leftover wSOL.
+- The hard block on an imposter token disabled Lock.
+- The trade link preview and Blink: the WhatsApp preview works, and the Blink opened on dial.to. The Blink's cancel-with-wallet step was not signed.
+- Widgets (small and medium, light and dark): "No open trade" and "Locked · watching" match the mockup in `design/`.
+- **Not seen:** the widget's orange Alarm state. Replay and test alarms are deliberately excluded from the widget verdict, so only a real live alarm (a 3% rate move, a pulled pool and so on) can show it. A test alarm did produce the notification but left the widget on "All clear", which is the intended behaviour.
+- **Open:** widget preview images for the picker are not added yet.
 
 ## Dev commands
 ```bash
