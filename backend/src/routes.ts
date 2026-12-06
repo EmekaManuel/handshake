@@ -17,6 +17,8 @@ import { verifyMint } from './verify.js'
 import type { SeekerCheck } from './seeker.js'
 import { walletCard } from './wallet.js'
 import { runWatch } from './watch.js'
+import { listHoldings } from './holdings.js'
+import { sellability } from './sellability.js'
 import { createWidgetMarket, widgetTrade } from './widget.js'
 
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
@@ -89,14 +91,26 @@ export function createApp(cg: CoinGecko, deps: AppDeps = {}): Hono {
     if (!Number.isFinite(amount) || amount <= 0) throw new HttpError(400, 'BAD_AMOUNT', 'amount must be a positive number of tokens')
 
     const chartIsForToken = ref === SKR_MINT
-    const [priceUsd, usdt, chart] = await Promise.all([
+    const [priceUsd, usdt, chart, pools] = await Promise.all([
       cg.tokenPriceUsd(ref),
       cg.simplePrice(REFERENCE_COIN_ID, ['usd', 'ngn']),
       cg.marketChart(chartIsForToken ? SKR_COIN_ID : REFERENCE_COIN_ID, 'ngn', 7),
+      STABLE_MINTS.has(ref) ? Promise.resolve(null) : cg.tokenPools(ref),
     ])
     if (priceUsd === null) throw new HttpError(404, 'NO_PRICE', 'CoinGecko has no price for this token')
     if (!usdt?.usd || !usdt.ngn) throw new HttpError(502, 'NO_NGN_RATE', 'CoinGecko could not provide the naira rate right now')
-    return c.json(computeQuote({ ref, amount, priceUsd, usdtUsd: usdt.usd, usdtNgn: usdt.ngn, chartNgn: chart, chartIsForToken }))
+    const quote = computeQuote({ ref, amount, priceUsd, usdtUsd: usdt.usd, usdtNgn: usdt.ngn, chartNgn: chart, chartIsForToken })
+    const canSell = sellability({ mint: ref, amount, priceUsd, topPoolUsd: pools?.[0]?.reserveUsd ?? null })
+    return c.json(canSell ? { ...quote, sellability: canSell } : quote)
+  })
+
+  app.get('/api/holdings', async (c) => {
+    const address = c.req.query('address')
+    if (!isWalletAddress(address)) throw new HttpError(400, 'BAD_ADDRESS', 'address must be a Solana wallet address')
+    const [balances, usdt] = await Promise.all([cg.walletBalances(address), cg.simplePrice(REFERENCE_COIN_ID, ['usd', 'ngn'])])
+    if (!usdt?.usd || !usdt.ngn) throw new HttpError(502, 'NO_NGN_RATE', 'CoinGecko could not provide the naira rate right now')
+    const ngnPerUsd = usdt.ngn / usdt.usd
+    return c.json({ address, holdings: listHoldings(balances?.holdings ?? [], ngnPerUsd), source: 'CoinGecko', timestamp: new Date().toISOString() })
   })
 
   app.get('/api/risk', async (c) => {

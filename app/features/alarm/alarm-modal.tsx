@@ -7,12 +7,11 @@ import { Attribution } from '@/components/ds/attribution'
 import { Button } from '@/components/ds/button'
 import { Loading, Note, Problem } from '@/components/ds/card'
 import { AccountFeatureConnect } from '@/features/account/account-feature-connect'
-import { TEST_TOKEN_SYMBOL } from '@/features/escrow/config'
 import { buildCancel } from '@/features/escrow/escrow-client'
 import { nextStep } from '@/features/escrow/requote'
 import { useSendInstructions } from '@/features/escrow/use-send-instructions'
 import { useRefreshChain, useTrade } from '@/features/escrow/use-trades'
-import { tradeTokens, useCurrentQuote, useParty, useRequote } from '@/features/trade/use-requote'
+import { tradeSymbol, tradeTokens, useCurrentQuote, useParty, useRequote } from '@/features/trade/use-requote'
 import { AccountSwitcher } from '@/features/wallet/account-switcher'
 import { space } from '@/theme'
 import { clock, nairaRate, nairaTotal, timeOfDay, tokens } from '@/utils/format'
@@ -198,7 +197,7 @@ function Alarm({ alarm }: { alarm: ActiveAlarm }) {
       {explaining && details ? (
         <Note icon="clock" tone="caution">
           Don’t hand over cash or coins. Ask the buyer to cancel, or wait {clock(Math.max(0, details.expiryTs - now))}{' '}
-          to take your {amount === null ? 'coins' : `${tokens(amount)} ${TEST_TOKEN_SYMBOL}`} back in the trade room.
+          to take your {amount === null ? 'coins' : `${tokens(amount)} ${tradeSymbol(details)}`} back in the trade room.
         </Note>
       ) : null}
       {requote.error ? (

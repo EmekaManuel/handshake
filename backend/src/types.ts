@@ -54,6 +54,10 @@ export interface WalletHolding {
   /** The chain's own currency (SOL), which has no token to score. */
   native: boolean
   valueUsd: number
+  name?: string
+  /** How many tokens are held, in whole tokens. */
+  balance?: number
+  priceUsd?: number
 }
 
 export interface WalletBalances {

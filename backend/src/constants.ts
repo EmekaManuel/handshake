@@ -2,6 +2,8 @@ export const USDT_MINT = 'Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB'
 export const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
 export const SKR_MINT = 'SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3'
 export const SKR_COIN_ID = 'seeker'
+/** Wrapped SOL, the token form of SOL that the escrow can hold. */
+export const WSOL_MINT = 'So11111111111111111111111111111111111111112'
 
 /** Official stablecoin mints on Solana mainnet. Keyed by mint, never by symbol, so a fake "USDT" gets full scoring. */
 export const STABLE_MINTS: ReadonlySet<string> = new Set([USDT_MINT, USDC_MINT])

@@ -76,7 +76,17 @@ export function QuoteCard({ query, symbol }: { query: Q<Quote>; symbol: string }
 
 const levelColors = { Low: 'brand', Medium: 'caution', High: 'alarm' } as const
 
-export function RiskCard({ query, mint, symbol }: { query: Q<RiskResult>; mint: string; symbol: string }) {
+export function RiskCard({
+  query,
+  mint,
+  symbol,
+  sellability,
+}: {
+  query: Q<RiskResult>
+  mint: string
+  symbol: string
+  sellability?: Quote['sellability']
+}) {
   const { c } = useTheme()
   const r = query.data
   if (!r) {
@@ -125,6 +135,15 @@ export function RiskCard({ query, mint, symbol }: { query: Q<RiskResult>; mint: 
         />
       </View>
       <View style={{ gap: space[2] }}>
+        {sellability && sellability.level !== 'ok' ? (
+          <Reason
+            color={sellability.level === 'block' ? 'alarm-ink' : 'caution-ink'}
+            icon="alert"
+            text={sellability.message}
+          />
+        ) : sellability ? (
+          <Reason color="brand-ink" icon="check" text={sellability.message} />
+        ) : null}
         {r.reasons.length === 0 && !incomplete ? (
           <Reason color="brand-ink" icon="check" text="No warning signs found." />
         ) : null}

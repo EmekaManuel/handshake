@@ -14,18 +14,19 @@ import { TextField } from '@/components/ds/text-field'
 import { VerifyBadge } from '@/components/verify-badge'
 import { AccountFeatureConnect } from '@/features/account/account-feature-connect'
 import { toBaseUnits } from '@/features/escrow/amounts'
-import { TEST_MINT, TEST_TOKEN_DECIMALS, TEST_TOKEN_SYMBOL } from '@/features/escrow/config'
+import { WSOL_MINT, escrowToken, lockMintFor } from '@/features/escrow/escrow-token'
 import { buildLock } from '@/features/escrow/escrow-client'
 import { saveTradeRecord } from '@/features/escrow/trade-records'
 import { useSendInstructions } from '@/features/escrow/use-send-instructions'
 import { useRefreshChain } from '@/features/escrow/use-trades'
 import { QuoteCard, RiskCard } from '@/features/trade/check-cards'
+import { CoinPicker, PASTE } from '@/features/trade/coin-picker'
 import { TrustCard } from '@/features/trade/trust-card'
 import { useTradeChecks } from '@/features/trade/use-trade-checks'
 import { space, useTheme } from '@/theme'
 import { MINT_RE } from '@/utils/api'
 import { short } from '@/utils/format'
-import { SKR_MINT, USDT_MINT } from '@/utils/mints'
+import { USDT_MINT } from '@/utils/mints'
 import { parseWalletAddress } from '@/utils/solana-address'
 
 // Demo shortcuts: a real mainnet look-alike (symbol USDT, wrong mint) and a young, unlisted long-tail token.
@@ -47,7 +48,7 @@ export function NewTradeScreen() {
   const send = useSendInstructions()
   const refresh = useRefreshChain()
 
-  const [source, setSource] = useState<'usdt' | 'skr' | 'custom'>('usdt')
+  const [choice, setChoice] = useState<string>(USDT_MINT)
   const [pasted, setPasted] = useState('')
   const [amountText, setAmountText] = useState('25')
   const [buyerText, setBuyerText] = useState('')
@@ -56,9 +57,13 @@ export function NewTradeScreen() {
   const [understood, setUnderstood] = useState(false)
   const [sentTrade, setSentTrade] = useState<string | null>(null)
 
-  const mint = source === 'usdt' ? USDT_MINT : source === 'skr' ? SKR_MINT : pasted.trim()
+  const mint = choice === PASTE ? pasted.trim() : choice
   const validMint = MINT_RE.test(mint) ? mint : null
-  const units = toBaseUnits(amountText, TEST_TOKEN_DECIMALS)
+  // The coin that is really locked: practice money, or wrapped SOL when the seller picks SOL.
+  const lockMint = validMint ? lockMintFor(validMint) : null
+  const locked = lockMint ? escrowToken(lockMint) : null
+  const lockSymbol = locked?.symbol ?? 'coins'
+  const units = toBaseUnits(amountText, locked?.decimals ?? 6)
   const amount = units === null ? null : Number(amountText)
   const buyer = parseWalletAddress(buyerText)
   const seller = account?.address.toBase58()
@@ -80,6 +85,7 @@ export function NewTradeScreen() {
     if (status === 'UNLISTED' && !understood) return 'Tick “I understand” if you know this coin well.'
     if (quote.isPending) return 'Getting the naira rate…'
     if (!quote.data) return 'No naira rate. Retry or choose another coin.'
+    if (quote.data.sellability?.level === 'block') return 'This amount is too big for this coin. Lower the amount.'
     if (risk.isPending) return 'Checking the coin’s risk…'
     if (!risk.data) return 'Couldn’t check the risk. Retry or choose another coin.'
     if (!seller) return 'Connect your wallet'
@@ -90,7 +96,7 @@ export function NewTradeScreen() {
 
   const lock = useMutation({
     mutationFn: async () => {
-      if (blocked || !seller || !buyer || !validMint || units === null || !quote.data)
+      if (blocked || !seller || !buyer || !validMint || !lockMint || units === null || !quote.data)
         throw new Error(blocked ?? 'Not ready')
       const agreedNgnPerToken = quote.data.ngnPerToken
       // The watchdog compares against the token as it is at the moment of locking.
@@ -100,7 +106,7 @@ export function NewTradeScreen() {
         connection,
         seller: new PublicKey(seller),
         buyer: new PublicKey(buyer),
-        mint: new PublicKey(TEST_MINT),
+        mint: new PublicKey(lockMint!),
         amount: units,
         expirySecs,
         memo: { ref: validMint, ngnPerToken: agreedNgnPerToken },
@@ -127,7 +133,7 @@ export function NewTradeScreen() {
 
   const symbol = verify.data?.tokenSymbol ?? verify.data?.symbol?.toUpperCase() ?? 'token'
   const expiry = EXPIRIES.find((e) => e.value === expirySecs)!.words
-  const lockTitle = units === null ? 'Lock coins safely' : `Lock ${amountText.trim()} ${TEST_TOKEN_SYMBOL} safely`
+  const lockTitle = units === null ? 'Lock coins safely' : `Lock ${amountText.trim()} ${lockSymbol} safely`
 
   return (
     <>
@@ -153,18 +159,18 @@ export function NewTradeScreen() {
         title="New trade"
       >
         <View style={{ gap: space[2] }}>
-          <T v="label">Coin to check</T>
-          <Choices
-            onChange={setSource}
-            options={[
-              { value: 'usdt', label: 'USDT' },
-              { value: 'skr', label: 'SKR' },
-              { value: 'custom', label: 'Paste a coin address' },
-            ]}
-            value={source}
+          <T v="label">Coin you’re selling</T>
+          <CoinPicker
+            onChange={(next) => {
+              setChoice(next)
+              // SOL is counted in small amounts; the others in tens.
+              setAmountText(next === WSOL_MINT ? '0.01' : '25')
+            }}
+            seller={seller}
+            value={choice}
           />
         </View>
-        {source === 'custom' ? (
+        {choice === PASTE ? (
           <View style={{ gap: space[2] }}>
             <TextField
               error={
@@ -190,11 +196,15 @@ export function NewTradeScreen() {
         ) : null}
         <TextField
           error={amountText.length > 0 && units === null ? 'Enter an amount above zero.' : undefined}
-          helper="You lock practice money. CoinGecko prices the coin you picked."
+          helper={
+            validMint === WSOL_MINT
+              ? 'You lock practice SOL. CoinGecko prices real SOL.'
+              : 'You lock practice money. CoinGecko prices the coin you picked.'
+          }
           inputMode="decimal"
           label="You sell"
           onChangeText={setAmountText}
-          suffix={TEST_TOKEN_SYMBOL}
+          suffix={lockSymbol}
           value={amountText}
         />
 
@@ -203,7 +213,7 @@ export function NewTradeScreen() {
             <VerifyBadge query={verify} />
             {/* A rate or a "fair band" beside a blocked copy would make it look tradeable. */}
             {status === 'IMPOSTER' ? null : <QuoteCard query={quote} symbol={symbol} />}
-            <RiskCard mint={validMint} query={risk} symbol={symbol} />
+            <RiskCard mint={validMint} query={risk} sellability={quote.data?.sellability} symbol={symbol} />
           </>
         ) : null}
 

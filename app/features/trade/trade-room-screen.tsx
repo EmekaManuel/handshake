@@ -1,3 +1,4 @@
+import { PublicKey } from '@solana/web3.js'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-web3js'
 import { useIsFocused } from 'expo-router'
@@ -17,8 +18,8 @@ import { TradeProgress } from '@/components/ds/trade-progress'
 import { VerifyBadge } from '@/components/verify-badge'
 import { AccountFeatureConnect } from '@/features/account/account-feature-connect'
 import { BackgroundWatch } from '@/features/alarm/background-watch'
-import { TEST_TOKEN_SYMBOL } from '@/features/escrow/config'
-import { Outcome, Trade, buildCancel, buildReclaim } from '@/features/escrow/escrow-client'
+import { Outcome, Trade, buildCancel, buildReclaim, buildUnwrapSol } from '@/features/escrow/escrow-client'
+import { WSOL_MINT } from '@/features/escrow/escrow-token'
 import { nextStep } from '@/features/escrow/requote'
 import { useFollowTrade } from '@/features/widget/use-follow-trade'
 import { useSendInstructions } from '@/features/escrow/use-send-instructions'
@@ -28,7 +29,7 @@ import { PracticeRelease } from '@/features/release/practice-release'
 import { SellerRelease } from '@/features/release/seller-release'
 import { ReplayPlayer } from '@/features/replay/replay-player'
 import { TrustCard } from '@/features/trade/trust-card'
-import { tradeTokens, useCurrentQuote, useParty, useRequote } from '@/features/trade/use-requote'
+import { tradeSymbol, tradeTokens, useCurrentQuote, useParty, useRequote } from '@/features/trade/use-requote'
 import { AccountSwitcher } from '@/features/wallet/account-switcher'
 import { useAlarmHistory } from '@/features/watchdog/use-watchdog'
 import { AlarmHistory, WatchdogPanel } from '@/features/watchdog/watchdog-panel'
@@ -198,7 +199,7 @@ function Amount({
   const party = useParty(trade)
   const amount = tradeTokens(trade)
   const what =
-    amount === null ? `${trade.amount} units of ${short(trade.mint)}` : `${tokens(amount)} ${TEST_TOKEN_SYMBOL}`
+    amount === null ? `${trade.amount} units of ${short(trade.mint)}` : `${tokens(amount)} ${tradeSymbol(trade)}`
   const doing = party === 'seller' ? `Selling ${what} for` : party === 'buyer' ? `Buying ${what} for` : `${what} locked`
   if (!terms.data) {
     if (terms.isError)
@@ -298,7 +299,9 @@ function Actions({
   const action = useMutation({
     mutationFn: async (kind: 'cancel' | 'reclaim') => {
       const build = kind === 'cancel' ? buildCancel : buildReclaim
-      await send([await build(connection, trade)])
+      // A seller taking SOL back gets wrapped SOL; unwrap it in the same step.
+      const unwrap = kind === 'reclaim' && trade.mint === WSOL_MINT ? [buildUnwrapSol(new PublicKey(trade.seller))] : []
+      await send([await build(connection, trade), ...unwrap])
     },
     onSettled: () => refresh(),
   })
@@ -355,7 +358,7 @@ function Actions({
               disabled={busy}
               loading={action.isPending}
               onPress={() => action.mutate('reclaim')}
-              title={amount === null ? 'Take your coins back' : `Take back ${tokens(amount)} ${TEST_TOKEN_SYMBOL}`}
+              title={amount === null ? 'Take your coins back' : `Take back ${tokens(amount)} ${tradeSymbol(trade)}`}
             />
           ) : null}
           <SellerRelease {...handshake} variant={step?.kind === 'accept' || expired ? 'secondary' : 'primary'} />

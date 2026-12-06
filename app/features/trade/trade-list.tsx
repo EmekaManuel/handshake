@@ -7,10 +7,9 @@ import { Icon } from '@/components/ds/icon'
 import { Loading, Problem } from '@/components/ds/card'
 import { T } from '@/components/ds/text'
 import { TradeCard } from '@/components/ds/trade-card'
-import { TEST_TOKEN_SYMBOL } from '@/features/escrow/config'
 import { Trade } from '@/features/escrow/escrow-client'
 import { useMyTrades, useTradeTerms } from '@/features/escrow/use-trades'
-import { tradeTokens } from '@/features/trade/use-requote'
+import { tradeSymbol, tradeTokens } from '@/features/trade/use-requote'
 import { loadAlarmHistory } from '@/features/watchdog/alarm-storage'
 import { control, radius, space, useTheme } from '@/theme'
 import { clock, nairaTotal, short, tokens } from '@/utils/format'
@@ -129,7 +128,7 @@ function Row({ trade, selling, alarm, now }: { trade: Trade; selling: boolean; a
   const time = left > 0 ? `expires in ${clock(left)}` : 'time ran out'
   return (
     <TradeCard
-      amount={count === null ? `units of ${short(trade.mint)}` : `${tokens(count)} ${TEST_TOKEN_SYMBOL}`}
+      amount={count === null ? `units of ${short(trade.mint)}` : `${tokens(count)} ${tradeSymbol(trade)}`}
       counterparty={selling ? trade.buyer : trade.seller}
       onPress={() => router.push({ pathname: '/trade/[pda]', params: { pda: trade.address } })}
       selling={selling}

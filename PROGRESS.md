@@ -414,6 +414,14 @@ Switching the emulator between light and dark while Fake Wallet was open to auth
 - **Checks:** 30 app tests, 112 backend tests, both type checks and `expo lint` pass. A grep of the app source for the banned words (escrow, PDA, mint, authority, liquidity, devnet, lamports, signature, base58, RPC, slippage, on-chain, program) finds them only in code identifiers and internal error strings that the error mapper translates; none in text shown on a screen.
 - **Not yet done for this prompt:** the before/after screenshots and the clean-device re-run on the Phase 3 build. Prompts 18 (any token) and 19 (trade link preview) are not started.
 
+## Phase 3 Prompt 18: pay with any token (6 Dec 2026), built, not yet run on a device
+
+- **Decision:** the escrow program needs no change. SOL locks as wrapped SOL: one transaction creates the seller's wrapped-SOL account if needed, moves the SOL in, syncs it, then locks. Only a receiver can turn wrapped SOL back into SOL. So: **reclaim** unwraps in the same transaction (the seller signs it); on **release** and **cancel** the other person receives wrapped SOL, and Home shows a "SOL waiting for you" card with a "Turn into SOL" button. Chosen over a program change to avoid a redeploy; the cost is one extra tap for the receiver.
+- **Backend:** `GET /api/holdings?address=` lists the wallet's priced coins with naira values, USDT, USDC, SOL and SKR first. `/api/quote` now carries a "can you sell it?" line for non-stablecoins: trade value over 2% of the biggest pool warns, over 10% blocks, no pool says it can't tell. Official USDT and USDC are skipped. 117 backend tests pass.
+- **App:** New trade has a coin picker (USDT, SOL and SKR always offered, other held coins with "You hold … · ₦…", "Paste a coin address" last). The sellability line sits on the risk card, and Lock is blocked above 10%. Coin names and decimals follow the trade's coin everywhere (practice USDT or SOL). Type check and lint pass.
+- **Limits:** the picker reads mainnet holdings, because a devnet wallet holds only practice coins. Holdings CoinGecko can't price are not listed; paste their address to get the "not listed" flow. The "devnet" explanation is one line under the amount ("You lock practice SOL. CoinGecko prices real SOL.").
+- **Needs before it counts as done:** deploy the backend, then lock and release SOL on the emulator, check an oversized amount is warned and blocked, and watch a SOL trade. None of that has run yet.
+
 ## Dev commands
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home

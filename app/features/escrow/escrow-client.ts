@@ -2,11 +2,19 @@
 // No React Native imports here, so it can also run under Node for a quick check against devnet.
 import { BN, EventParser, Program } from '@anchor-lang/core'
 import { createMemoInstruction } from '@solana/spl-memo'
-import { ASSOCIATED_TOKEN_PROGRAM_ID, TOKEN_PROGRAM_ID, getAssociatedTokenAddressSync } from '@solana/spl-token'
+import {
+  ASSOCIATED_TOKEN_PROGRAM_ID,
+  TOKEN_PROGRAM_ID,
+  createAssociatedTokenAccountIdempotentInstruction,
+  createCloseAccountInstruction,
+  createSyncNativeInstruction,
+  getAssociatedTokenAddressSync,
+} from '@solana/spl-token'
 import { Connection, PublicKey, SystemProgram, TransactionInstruction } from '@solana/web3.js'
 import type { HandshakeEscrow } from '@/idl/handshake_escrow'
 import idl from '@/idl/handshake_escrow.json'
 import { PROGRAM_ID } from './config'
+import { WSOL_MINT } from './escrow-token'
 import { TradeMemo, encodeTradeMemo, parseTradeMemo } from './memo'
 import { RateMessage, encodeRequote, parseRequote } from './requote'
 
@@ -60,6 +68,8 @@ export async function buildLock(args: {
 }): Promise<{ trade: PublicKey; instructions: TransactionInstruction[] }> {
   const tradeId = args.tradeId ?? randomTradeId()
   const trade = tradePda(args.seller, tradeId)
+  // SOL is not a token, so the seller first puts it into their wrapped-SOL account, in the same transaction.
+  const wrap = args.mint.toBase58() === WSOL_MINT ? buildWrapSol(args.seller, args.amount) : []
   const lock = await getProgram(args.connection)
     .methods.lock(tradeId, new BN(args.amount.toString()), new BN(args.expirySecs))
     .accountsPartial({
@@ -72,7 +82,24 @@ export async function buildLock(args: {
       tokenProgram: TOKEN_PROGRAM_ID,
     })
     .instruction()
-  return { trade, instructions: [lock, createMemoInstruction(encodeTradeMemo(args.memo), [args.seller])] }
+  return { trade, instructions: [...wrap, lock, createMemoInstruction(encodeTradeMemo(args.memo), [args.seller])] }
+}
+
+/** Moves `lamports` of the owner's SOL into their wrapped-SOL account, creating it if needed. */
+export function buildWrapSol(owner: PublicKey, lamports: bigint): TransactionInstruction[] {
+  const mint = new PublicKey(WSOL_MINT)
+  const account = getAssociatedTokenAddressSync(mint, owner)
+  return [
+    createAssociatedTokenAccountIdempotentInstruction(owner, account, owner, mint),
+    SystemProgram.transfer({ fromPubkey: owner, toPubkey: account, lamports }),
+    createSyncNativeInstruction(account),
+  ]
+}
+
+/** Turns all of the owner's wrapped SOL back into plain SOL and closes the account. Only the owner can do this. */
+export function buildUnwrapSol(owner: PublicKey): TransactionInstruction {
+  const account = getAssociatedTokenAddressSync(new PublicKey(WSOL_MINT), owner)
+  return createCloseAccountInstruction(account, owner, owner)
 }
 
 /** The seller hands the escrow to the buyer, creating the buyer's token account if they have none. */

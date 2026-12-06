@@ -8,6 +8,7 @@ import { Screen } from '@/components/ds/screen'
 import { Snackbar } from '@/components/ds/snackbar'
 import { NotificationsOff } from '@/features/alarm/permission'
 import { useRefreshChain } from '@/features/escrow/use-trades'
+import { WrappedSolCard } from '@/features/wallet/wrapped-sol'
 import { FirstRunGuide } from '@/features/home/first-run-guide'
 import { TryIt } from '@/features/home/try-it'
 import { Welcome } from '@/features/home/welcome'
@@ -56,6 +57,7 @@ function Home({ address }: { address: PublicKey }) {
     >
       <NotificationsOff />
       <Balance address={address} faucet={faucet} />
+      <WrappedSolCard owner={address.toBase58()} />
       <TradeList owner={address} />
       <TryIt />
       <FirstRunGuide />

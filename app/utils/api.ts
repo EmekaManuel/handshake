@@ -26,8 +26,19 @@ export interface Quote {
   band: { pct: number; low: number; high: number }
   sevenDay: { low: number; high: number; current: number; position: number } | null
   sevenDayUnit?: 'token'
+  /** "Can you sell it?" for non-stablecoins: the trade against the money in the coin's biggest pool. */
+  sellability?: { level: 'ok' | 'warn' | 'block' | 'unknown'; share: number | null; tradeUsd: number; message: string }
   source: 'CoinGecko'
   timestamp: string
+}
+
+export interface Holding {
+  mint: string
+  symbol: string
+  name: string
+  balance: number | null
+  valueUsd: number
+  valueNgn: number
 }
 
 export interface RiskResult {

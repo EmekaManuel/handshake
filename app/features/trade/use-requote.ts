@@ -1,16 +1,21 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-web3js'
 import { fromBaseUnits } from '@/features/escrow/amounts'
-import { TEST_MINT, TEST_TOKEN_DECIMALS } from '@/features/escrow/config'
+import { escrowToken } from '@/features/escrow/escrow-token'
 import { Trade, buildRequote } from '@/features/escrow/escrow-client'
 import { Party } from '@/features/escrow/requote'
 import { useSendInstructions } from '@/features/escrow/use-send-instructions'
 import { useRefreshChain } from '@/features/escrow/use-trades'
 import { Quote, apiGet } from '@/utils/api'
 
-/** The number of test tokens in a trade. Other mints have unknown decimals, so no naira total. */
-export const tradeTokens = (trade: Trade | null): number | null =>
-  trade && trade.mint === TEST_MINT ? fromBaseUnits(trade.amount, TEST_TOKEN_DECIMALS) : null
+/** The number of coins in a trade. Other mints have unknown decimals, so no naira total. */
+export const tradeTokens = (trade: Trade | null): number | null => {
+  const token = trade ? escrowToken(trade.mint) : null
+  return trade && token ? fromBaseUnits(trade.amount, token.decimals) : null
+}
+
+/** What the trade's coins are called: practice USDT or SOL. */
+export const tradeSymbol = (trade: Trade | null): string => (trade ? (escrowToken(trade.mint)?.symbol ?? 'coins') : 'coins')
 
 /** CoinGecko's rate for the reference token right now. */
 export function useCurrentQuote(ref: string | undefined, amount: number | null) {

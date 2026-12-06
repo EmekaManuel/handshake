@@ -121,7 +121,17 @@ export function parseWalletBalances(raw: Raw): WalletBalances | null {
       const valueUsd = num(b?.value_usd)
       return valueUsd === null
         ? [] // no price, so it has no share of the wallet's value
-        : [{ mint: String(b.address), symbol: String(b.symbol ?? ''), native: b.token_type === 'native', valueUsd }]
+        : [
+            {
+              mint: String(b.address),
+              symbol: String(b.symbol ?? ''),
+              native: b.token_type === 'native',
+              valueUsd,
+              name: String(b.name ?? ''),
+              ...(num(b.balance) !== null && { balance: num(b.balance)! }),
+              ...(num(b.price_usd) !== null && { priceUsd: num(b.price_usd)! }),
+            },
+          ]
     }),
   }
 }

@@ -7,11 +7,10 @@ import { Button, ButtonVariant } from '@/components/ds/button'
 import { Loading, Note, Problem } from '@/components/ds/card'
 import { FullScreen } from '@/components/ds/full-screen'
 import { T } from '@/components/ds/text'
-import { TEST_TOKEN_SYMBOL } from '@/features/escrow/config'
 import { Trade, buildRelease, fetchTrade } from '@/features/escrow/escrow-client'
 import { useSendInstructions } from '@/features/escrow/use-send-instructions'
 import { TradeTerms, useRefreshChain } from '@/features/escrow/use-trades'
-import { tradeTokens } from '@/features/trade/use-requote'
+import { tradeSymbol, tradeTokens } from '@/features/trade/use-requote'
 import { clock, tokens } from '@/utils/format'
 import { useNow } from '@/utils/use-now'
 import { CashAmount } from './cash-amount'
@@ -60,7 +59,7 @@ export function SellerRelease({
     ? verifyRelease(scanned.text, { trade: trade.address, onChain: scanned.onChain, now: at })
     : null
   const amount = tradeTokens(trade)
-  const title = amount === null ? 'Send the coins to the buyer' : `Send ${tokens(amount)} ${TEST_TOKEN_SYMBOL}`
+  const title = amount === null ? 'Send the coins to the buyer' : `Send ${tokens(amount)} ${tradeSymbol(trade)}`
 
   function close() {
     scan.reset()
