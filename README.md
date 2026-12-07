@@ -25,20 +25,7 @@ People in Nigeria and elsewhere sell USDT and other tokens for cash, arranged in
 
 ## Contents
 
-1. [The problem](#the-problem)
-2. [Headline result](#headline-result)
-3. [What it does](#what-it-does)
-4. [Check it yourself](#check-it-yourself)
-5. [How it works](#how-it-works)
-6. [Track and sponsor requirements](#track-and-sponsor-requirements)
-7. [Proof](#proof)
-8. [Run it](#run-it)
-9. [Status](#status)
-10. [Limitations](#limitations)
-11. [Costs, model and next steps](#costs-model-and-next-steps)
-12. [Layout](#layout)
-13. [Disclosure](#disclosure)
-14. [License](#license)
+[The problem](#the-problem) · [Headline result](#headline-result) · [What it does](#what-it-does) · [Check it yourself](#check-it-yourself) · [How it works](#how-it-works) · [Track and sponsor requirements](#track-and-sponsor-requirements) · [Proof](#proof) · [Run it](#run-it) · [Status](#status) · [Limitations](#limitations) · [Costs, model and next steps](#costs-model-and-next-steps) · [Layout](#layout) · [Disclosure](#disclosure) · [License](#license)
 
 ## The problem
 
